@@ -1,28 +1,49 @@
 /**
  * Frontend DTOs mirror the current aiot-stream-cv HTTP contract.
- * Keep these shapes aligned with docs/data-contract.md when the backend contract changes.
+ * Keep these shapes aligned with aiot-stream-cv/docs/data-contract.md when the contract changes.
  */
-export type EvidenceStatus = "none" | "pending" | "ready" | "failed" | "expired" | "missing" | "interrupted";
+export const EVIDENCE_STATUSES = [
+  "none",
+  "pending",
+  "ready",
+  "failed",
+  "expired",
+  "missing",
+  "interrupted",
+] as const;
+export type EvidenceStatus = (typeof EVIDENCE_STATUSES)[number];
+
+export const KNOWN_EVENT_TYPES = [
+  "zone_intrusion",
+  "foreign_object",
+  "source_offline",
+  "source_recovered",
+  "source_ended",
+  "overflow",
+  "water_colour_change",
+] as const;
+export type KnownEventType = (typeof KNOWN_EVENT_TYPES)[number];
+
+export const FOAM_COVERAGE_STATUSES = ["ok", "calibrating", "error"] as const;
+export type FoamCoverageStatus = (typeof FOAM_COVERAGE_STATUSES)[number];
+
+export const OBSERVATION_STATUSES = ["ok", "waiting", "error"] as const;
+export type ObservationStatus = (typeof OBSERVATION_STATUSES)[number];
+
+export const OVERFLOW_STATUSES = ["ok", "learning", "error"] as const;
+export type OverflowStatus = (typeof OVERFLOW_STATUSES)[number];
+
+export const WATER_COLOUR_STATUSES = ["ok", "no_water", "error"] as const;
+export type WaterColourStatus = (typeof WATER_COLOUR_STATUSES)[number];
+
+export const WATER_COLOUR_VALUES = ["black", "grey", "brown", "yellow", "green", "blue", "red"] as const;
+export type WaterColour = (typeof WATER_COLOUR_VALUES)[number];
 
 export interface EventFilters {
   source_id?: string;
   event_type?: string;
   from?: string;
   to?: string;
-}
-export interface EventHistoryQuery extends EventFilters {
-  limit?: number;
-  offset?: number;
-  snapshot?: number;
-}
-export interface EventHistoryResponse {
-  items: IndustrialEvent[];
-  total: number;
-  limit: number;
-  offset: number;
-  snapshot: number;
-  source_ids: string[];
-  event_types: string[];
 }
 
 export interface IndustrialEvent {
@@ -40,6 +61,22 @@ export interface IndustrialEvent {
   clip_playable?: boolean | null;
 }
 
+export interface EventHistoryQuery extends EventFilters {
+  limit?: number;
+  offset?: number;
+  snapshot?: number;
+}
+
+export interface EventHistoryResponse {
+  items: IndustrialEvent[];
+  total: number;
+  limit: number;
+  offset: number;
+  snapshot: number;
+  source_ids: string[];
+  event_types: string[];
+}
+
 export interface SourceHealth {
   source_id: string;
   uri: string;
@@ -53,6 +90,59 @@ export interface SourceHealth {
   reconnects: number;
   last_error: string | null;
   last_frame_age_s: number | null;
+}
+
+export interface Zone {
+  zone_id: string;
+  event_type?: "zone_intrusion" | "foreign_object";
+  tank_id?: string | null;
+  polygon: [number, number][];
+  min_dwell_s: number;
+  lost_timeout_s: number;
+  classes: string[] | null;
+}
+
+export interface FoamCoverageMeasurement {
+  status: FoamCoverageStatus;
+  foam_coverage_pct?: number;
+  raw_pct?: number;
+  calibrated?: boolean;
+  frames_left?: number;
+  updated_at?: string;
+  error?: string;
+}
+
+export interface OverflowMeasurement {
+  status: OverflowStatus;
+  zone_id?: string;
+  active?: boolean;
+  changed_ratio?: number;
+  error?: string;
+}
+
+export interface WaterColourMeasurement {
+  status?: WaterColourStatus;
+  colour?: WaterColour;
+  colour_vi?: string;
+  lab?: [number, number, number];
+  chroma?: number;
+  hue_deg?: number;
+  hex?: string;
+  balanced?: boolean;
+  pixels?: number;
+  updated_at?: string;
+  error?: string;
+}
+
+export interface AnalyzerMeasurements {
+  foam_coverage?: FoamCoverageMeasurement;
+  overflow?: OverflowMeasurement;
+  water_colour?: WaterColourMeasurement;
+}
+
+export interface TankMeasurement extends AnalyzerMeasurements {
+  tank_id: string;
+  name?: string;
 }
 
 export interface Track {
@@ -79,8 +169,8 @@ export interface AnalyzerMeasurement {
 }
 
 export interface Observation {
+  status: ObservationStatus;
   source_id: string;
-  status: "ok" | "error" | "waiting";
   seq?: number;
   measured_at?: string;
   counts?: Record<string, number>;
@@ -88,7 +178,13 @@ export interface Observation {
   infer_ms?: number;
   latency_ms?: number;
   error?: string;
-  analyzers?: Record<string, AnalyzerMeasurement | unknown>;
+  analyzers?: AnalyzerMeasurements;
+  tanks?: TankMeasurement[];
+}
+
+export interface HealthResponse {
+  time: string;
+  sources: SourceHealth[];
 }
 
 export interface Percentiles {
@@ -115,27 +211,14 @@ export interface SourceMetrics {
   clips_failed: number;
 }
 
-export interface HealthResponse {
-  time: string;
-  sources: SourceHealth[];
-}
-
 export interface MetricsResponse {
   time: string;
   sources: SourceMetrics[];
 }
 
-export interface RestrictedZone {
-  zone_id: string;
-  polygon: [number, number][];
-  min_dwell_s: number;
-  lost_timeout_s: number;
-  classes: string[] | null;
-}
-
 export interface ZonesResponse {
   time: string;
-  sources: { source_id: string; zones: RestrictedZone[] }[];
+  sources: { source_id: string; zones: Zone[] }[];
 }
 
 export interface MonitoringData {
