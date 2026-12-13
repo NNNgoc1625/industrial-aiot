@@ -153,6 +153,21 @@ export interface Track {
   zones: string[];
 }
 
+/** One analyzer's latest measurement (foam_coverage, overflow, water_colour). Non-"ok" status = unknown. */
+export interface AnalyzerMeasurement {
+  status: string;
+  updated_at?: string;
+  error?: string;
+  foam_coverage_pct?: number;
+  frames_left?: number;
+  zone_id?: string;
+  active?: boolean;
+  changed_ratio?: number;
+  colour?: string;
+  colour_vi?: string;
+  hex?: string;
+}
+
 export interface Observation {
   status: ObservationStatus;
   source_id: string;

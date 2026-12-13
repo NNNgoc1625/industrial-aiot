@@ -21,6 +21,8 @@ import SnapshotPreview from "./SnapshotPreview";
 import SourceDetails from "./SourceDetails";
 import { EventDetailsDialog } from "../events/EventDetailsDialog";
 
+const ALERT_TYPES = new Set(["zone_intrusion", "source_offline", "overflow", "foreign_object", "water_colour_change"]);
+
 interface MonitoringPageProps {
   data: MonitoringData;
   errors: Partial<Record<keyof MonitoringData, string>>;
@@ -167,12 +169,7 @@ export default function MonitoringPage({
   const visibleEvents = useMemo(() => {
     return events.filter((event) => {
       if (filter === "all") return true;
-      if (filter === "alerts")
-        return event.event_type === "zone_intrusion"
-        || event.event_type === "foreign_object"
-        || event.event_type === "overflow"
-        || event.event_type === "source_offline"
-        || event.event_type === "water_colour_change";
+      if (filter === "alerts") return ALERT_TYPES.has(event.event_type);
       return event.event_type === filter;
     }).slice(0, 6);
   }, [events, filter]);

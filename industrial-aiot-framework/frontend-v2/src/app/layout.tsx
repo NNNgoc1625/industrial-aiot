@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { Providers } from "./providers";
+import "./globals.css";
+
+const sans = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700"], variable: "--font-be-vietnam" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains" });
+
+export const metadata: Metadata = {
+  title: { default: "AquaGuard", template: "%s · AquaGuard" },
+  description: "Giám sát bể xử lý nước thải bằng camera",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="vi" className={`${sans.variable} ${mono.variable}`}>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

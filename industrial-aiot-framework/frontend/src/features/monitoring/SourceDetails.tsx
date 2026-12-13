@@ -1,5 +1,14 @@
 import { snapshotUrl } from "../../shared/api/client";
-import type { EndpointUpdatedAt, FoamCoverageMeasurement, MonitoringData, Observation, OverflowMeasurement, SourceHealth, TankMeasurement, WaterColourMeasurement } from "../../shared/api/types";
+import type { 
+  EndpointUpdatedAt, 
+  MonitoringData, 
+  SourceHealth, 
+  Observation, 
+  TankMeasurement, 
+  FoamCoverageMeasurement, 
+  OverflowMeasurement, 
+  WaterColourMeasurement 
+} from "../../shared/api/types";
 import { formatDateTime } from "../events/eventPresentation";
 import SnapshotPreview from "./SnapshotPreview";
 import { sourceStatus } from "./monitoringStatus";
@@ -162,7 +171,7 @@ export default function SourceDetails({ source, observation, data, updatedAt, no
               <div><dt>Khung hình đã nhận</dt><dd>{showHealth(source.frames_received)}</dd></div>
               <div><dt>Khung hình đã bỏ</dt><dd>{showHealth(source.frames_dropped)}</dd></div>
               <div><dt>Độ trễ khung hình</dt><dd>{validObservation && observation?.latency_ms !== undefined ? `${observation.latency_ms.toFixed(0)} ms` : "—"}</dd></div>
-              <div><dt>Độ trễ p95</dt><dd>{!metricsStale && metrics?.latency_ms.p95 != null ? `${metrics.latency_ms.p95.toFixed(0)} ms` : "—"}</dd></div>
+              <div><dt>Độ trễ p95{metricsStale ? " · đã cũ" : ""}</dt><dd>{!metricsStale && metrics?.latency_ms.p95 != null ? `${metrics.latency_ms.p95.toFixed(0)} ms` : "—"}</dd></div>
             </dl>
             {tanks ? (
               tanks.length ? (

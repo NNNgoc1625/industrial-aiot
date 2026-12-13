@@ -1,6 +1,7 @@
+import asyncio
 import logging
 import re
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -11,11 +12,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, StreamingResponse
 
+from .api import routers
 from .config import get_settings
 from .database import Session, engine
 from .models import User
 from .routes import router
 from .security import Identity, authenticated, passwords
+from .services.worker import Worker
 
 settings = get_settings()
 log = logging.getLogger(__name__)
@@ -44,9 +47,14 @@ async def lifespan(app: FastAPI):
         timeout=httpx.Timeout(30, connect=3), follow_redirects=False, trust_env=False
     ) as client:
         app.state.cv_client = client
+        app.state.worker = Worker(client)
+        task = asyncio.create_task(app.state.worker.run(), name="cv-sync")
         try:
             yield
         finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
             await engine.dispose()
 
 
@@ -55,11 +63,13 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "X-CSRF-Token", "Range"],
     expose_headers=["Content-Disposition", "Content-Range", "Accept-Ranges"],
 )
 app.include_router(router)
+for api_router in routers:  # before the catch-all CV proxy below
+    app.include_router(api_router)
 
 
 @app.exception_handler(SQLAlchemyError)

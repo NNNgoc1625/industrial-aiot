@@ -137,3 +137,15 @@ async def administrator(identity: Identity = Depends(authenticated)) -> Identity
     if identity.user.role != "admin":
         raise HTTPException(403, "Chỉ quản trị viên được thực hiện thao tác này.")
     return identity
+
+
+async def editor(request: Request, identity: Identity = Depends(authenticated)) -> Identity:
+    """Any signed-in user, for a state-changing request (CSRF checked)."""
+    check_csrf(request, identity.session)
+    return identity
+
+
+async def admin_editor(request: Request, identity: Identity = Depends(administrator)) -> Identity:
+    """An administrator, for a state-changing request (CSRF checked)."""
+    check_csrf(request, identity.session)
+    return identity

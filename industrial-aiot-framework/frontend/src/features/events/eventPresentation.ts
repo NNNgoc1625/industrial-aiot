@@ -49,6 +49,25 @@ export function eventSummary(event: IndustrialEvent): string {
     const tank = typeof result.tank_id === "string" ? ` · Bể ${result.tank_id}` : "";
     return `${from} → ${to}${tank}`;
   }
+  if (event.event_type === "foreign_object") {
+    const name = typeof result.class === "string" ? result.class : "vật lạ";
+    const confidence = typeof result.confidence === "number" ? `${Math.round(result.confidence * 100)}%` : "—";
+    return `${name} trên vùng ${typeof result.zone_id === "string" ? result.zone_id : "—"} · Tin cậy ${confidence}`;
+  }
+  if (event.event_type === "overflow") {
+    const zone = typeof result.zone_id === "string" ? result.zone_id : "—";
+    const tankId = typeof result.tank_id === "string" ? result.tank_id : undefined;
+    const changed = typeof result.changed_ratio === "number"
+      && result.changed_ratio >= 0 && result.changed_ratio <= 1
+      ? `${(result.changed_ratio * 100).toFixed(1)}%` : "—";
+    return `${tankId ? `Bể ${tankId} · ` : ""}Vùng ${zone} · Thay đổi ${changed}`;
+  }
+  if (event.event_type === "water_colour_change") {
+    const from = typeof result.from_vi === "string" ? result.from_vi : typeof result.from === "string" ? result.from : "—";
+    const to = typeof result.to_vi === "string" ? result.to_vi : typeof result.to === "string" ? result.to : "—";
+    const tank = typeof result.tank_id === "string" ? ` · Bể ${result.tank_id}` : "";
+    return `${from} → ${to}${tank}`;
+  }
   if (typeof result.last_error === "string") return result.last_error;
   return `Trạng thái ${typeof result.state === "string" ? result.state : "—"}`;
 }

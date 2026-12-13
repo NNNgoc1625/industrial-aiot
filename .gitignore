@@ -45,3 +45,6 @@ logs/
 /aiot-stream-cv/data/*.avi
 /aiot-stream-cv/data/*.mp4
 /aiot-stream-cv/output/
+
+# Local HTML design mockups for frontend-v2
+/industrial-aiot-framework/frontend-v2/designs/

@@ -1,10 +1,11 @@
 import secrets
 import uuid
 from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pwdlib.exceptions import UnknownHashError
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
@@ -48,7 +49,10 @@ async def login(data: LoginInput, request: Request, response: Response):
         if not user or not valid or not user.is_active:
             raise HTTPException(401, "Email hoặc mật khẩu không đúng.")
         session = AuthSession(
-            id=uuid.uuid4(), user_id=user.id, expires_at=now() + timedelta(days=settings.refresh_token_days)
+            id=uuid.uuid4(),
+            user_id=user.id,
+            expires_at=now() + timedelta(days=settings.refresh_token_days),
+            user_agent=(request.headers.get("user-agent") or "")[:300] or None,
         )
         csrf = secrets.token_urlsafe(32)
         refresh = issue_token(user.id, session.id, "refresh", session.expires_at)
@@ -116,12 +120,25 @@ async def list_users(
     response: Response,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    q: str | None = Query(None, max_length=100),
+    role: Literal["admin", "operator"] | None = None,
+    active: bool | None = None,
     identity: Identity = Depends(administrator),
 ):
+    filters = []
+    if q and q.strip():
+        pattern = f"%{q.strip()}%"
+        filters.append(or_(User.display_name.ilike(pattern), User.email.ilike(pattern)))
+    if role:
+        filters.append(User.role == role)
+    if active is not None:
+        filters.append(User.is_active == active)
     async with Session() as db:
-        total = await db.scalar(select(func.count()).select_from(User))
+        total = await db.scalar(select(func.count()).select_from(User).where(*filters))
         users = (
-            await db.scalars(select(User).order_by(User.created_at.desc(), User.id).limit(limit).offset(offset))
+            await db.scalars(
+                select(User).where(*filters).order_by(User.created_at.desc(), User.id).limit(limit).offset(offset)
+            )
         ).all()
         response.headers["Cache-Control"] = "no-store"
         return UserPage(

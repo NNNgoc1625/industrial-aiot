@@ -20,12 +20,15 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ]
     cv_api_url: str = "http://cv-api:8080"
+    readings_keep_days: int = 7
     access_token_minutes: int = 15
     refresh_token_days: int = 7
 
