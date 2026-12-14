@@ -72,6 +72,7 @@ export interface Track {
 
 export interface Observation {
   source_id: string;
+  /** Object detector only. `analyzers` and `tanks` stay valid when it is "waiting" or "error": check each one's own status. */
   status: "ok" | "error" | "waiting";
   measured_at?: string;
   tracks?: Track[];

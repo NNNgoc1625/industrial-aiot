@@ -32,6 +32,8 @@ export interface TankView {
   units: TankUnit[];
   /** Objects inside a zone; null when unknown. */
   objects: number | null;
+  /** State of the object detector, which is independent of the analyzers; undefined when too old or never reported. */
+  detection?: Pick<Observation, "status" | "error">;
 }
 
 export const TANK_STATE: Record<TankState, { label: string; tone: Tone }> = {
@@ -126,20 +128,23 @@ function withoutValues({ foam, overflow, colour }: Readings): Readings {
 
 const UNKNOWN: Measurement = { status: "unknown" };
 
+const hasAnalyzers = ({ foam, overflow, colour }: Readings) => Boolean(foam || overflow || colour);
+
 function buildUnits(obs: Observation | undefined, name: string, threshold: number, notLive: TankState | null): TankUnit[] {
-  if (obs?.status !== "ok") {
-    return [{ tankId: null, name, state: notLive ?? "unknown", foam: UNKNOWN, overflow: [UNKNOWN], colour: UNKNOWN }];
-  }
   const unit = (tankId: string | null, unitName: string, raw: Readings): TankUnit => {
     const readings = notLive ? withoutValues(raw) : raw;
     return { tankId, name: unitName, state: notLive ?? readingState(raw.foam, raw.overflow, threshold), ...readings };
   };
-  const tanks = obs.tanks ?? obs.analyzers?.tanks ?? [];
+  const tanks = obs?.tanks ?? obs?.analyzers?.tanks ?? [];
   const units = tanks.map((tank) => unit(tank.tank_id, tank.name || tank.tank_id, readingsOf(tank)));
-  const own = readingsOf(obs.analyzers ?? {});
+  const own = readingsOf(obs?.analyzers ?? {});
+  // obs.status only describes the object detector: analyzer values are valid whatever it says.
+  if (obs?.status !== "ok" && !units.length && !hasAnalyzers(own)) {
+    return [{ tankId: null, name, state: notLive ?? "unknown", foam: UNKNOWN, overflow: [UNKNOWN], colour: UNKNOWN }];
+  }
   // A camera may have analyzers of its own next to its tanks.
   if (!units.length) return [unit(null, name, own)];
-  return own.foam || own.overflow || own.colour ? [unit(null, "Chung cả camera", own), ...units] : units;
+  return hasAnalyzers(own) ? [unit(null, "Chung cả camera", own), ...units] : units;
 }
 
 interface TankViewInput {
@@ -163,19 +168,25 @@ export function buildTankViews({ health = [], healthTime, observations = {}, met
     const age = healthTime && obs?.measured_at ? Date.parse(healthTime) - Date.parse(obs.measured_at) : 0;
     const notLive: TankState | null = !fresh ? "unknown" : h && !h.healthy ? "offline" : age > STALE_AFTER_MS ? "unknown" : null;
     const units = buildUnits(obs, name, settings.foam_threshold_pct, notLive);
-    const live = notLive === null && obs?.status === "ok";
+    const detection = notLive === null && obs ? { status: obs.status, error: obs.error } : undefined;
+    const detected = detection?.status === "ok";
+    const hasReadings = units.some((u) => [u.foam, u.colour, ...(u.overflow ?? [])].some((m) => m && m !== UNKNOWN));
+    const states = units.map((u) => u.state);
+    // A broken detector must not look normal, but it never hides an overflow or high foam.
+    if (detection?.status === "error") states.push("fault");
     return {
       sourceId,
       name,
       area: settings.area,
-      state: SEVERITY.find((state) => units.some((u) => u.state === state)) ?? "unknown",
-      live,
+      state: SEVERITY.find((state) => states.includes(state)) ?? "unknown",
+      live: notLive === null && (detected || hasReadings),
       health: h,
       metrics: metrics.find((m) => m.source_id === sourceId),
       settings,
       measuredAt: obs?.measured_at,
       units,
-      objects: live ? (obs?.tracks ?? []).filter((track) => track.zones.length > 0).length : null,
+      objects: detected ? (obs?.tracks ?? []).filter((track) => track.zones.length > 0).length : null,
+      detection,
     };
   });
 }

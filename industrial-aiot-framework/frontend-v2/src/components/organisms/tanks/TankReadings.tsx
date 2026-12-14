@@ -56,7 +56,12 @@ export function TankReadings({ tank }: { tank: TankView }) {
           <UnitReadings unit={unit} threshold={threshold} />
         </section>
       ))}
-      <Reading label="Vật lạ đang theo dõi" value={tank.objects ?? "—"} note="trong vùng giám sát" />
+      <Reading
+        label="Vật lạ đang theo dõi"
+        value={tank.objects ?? "—"}
+        note={tank.detection?.status === "waiting" ? "đang chờ kết quả nhận diện" : "trong vùng giám sát"}
+        error={tank.detection?.status === "error" ? `Lỗi nhận diện: ${tank.detection.error ?? "không rõ nguyên nhân"}` : undefined}
+      />
       <Reading label="Cập nhật" value={formatAgo(tank.measuredAt, now)} note="phân tích khoảng 2 lần/giây" />
     </div>
   );

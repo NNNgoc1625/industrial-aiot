@@ -95,7 +95,8 @@ class Worker:
         self.status["readings_synced_at"] = _now().isoformat()
 
     def _reading(self, source_id: str, observation: dict | None) -> TankReading | None:
-        if not observation or observation.get("status") != "ok" or not observation.get("measured_at"):
+        # The top-level status only describes the object detector; each analyzer has its own, checked by _ok.
+        if not observation or not observation.get("measured_at"):
             return None
         if self.last_measured.get(source_id) == observation["measured_at"]:
             return None  # the CV service has not produced a new result since the last round
