@@ -61,11 +61,11 @@ function AuthenticatedApp() {
       <aside className={`sidebar ${mobileMenuOpen ? "menu-open" : ""}`}>
         <a className="brand" href="#" aria-label="Industrial AIoT Operator">
           <span className="brand-mark"><Activity size={20} /></span>
-          <span className="brand-copy"><strong>INDUSTRIAL<span>AIoT</span></strong><small>OPERATOR CONSOLE</small></span>
+          <span className="brand-copy"><strong>INDUSTRIAL <span>AIoT</span></strong><small>OPERATOR CONSOLE</small></span>
         </a>
         <div className="site-switcher">
-          <span className="site-avatar">F</span>
-          <span><strong>Factory Lab</strong><small>Môi trường nội bộ</small></span>
+          <span className="site-avatar">B</span>
+          <span><strong>Bể xử lý nước thải</strong><small>Giám sát bằng thị giác máy tính</small></span>
           <ChevronDown size={15} />
         </div>
         <nav className="main-nav" aria-label="Điều hướng chính">
@@ -105,7 +105,7 @@ function AuthenticatedApp() {
       <main className="main-area">
         <header className="topbar">
           <button className="mobile-menu-button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Mở menu"><Menu size={19} /></button>
-          <div className="breadcrumb"><span>Factory Lab</span><span>/</span><strong>{page === "monitoring" ? "Tổng quan" : page === "events" ? "Lịch sử sự kiện" : page === "users" ? "Tài khoản" : "Kiểm định dữ liệu"}</strong></div>
+          <div className="breadcrumb"><span>Bể xử lý nước thải</span><span>/</span><strong>{page === "monitoring" ? "Tổng quan" : page === "events" ? "Lịch sử sự kiện" : page === "users" ? "Tài khoản" : "Kiểm định dữ liệu"}</strong></div>
           <div className="topbar-actions">
             <label className="demo-toggle">
               <input type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} />

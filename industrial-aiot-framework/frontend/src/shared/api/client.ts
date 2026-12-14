@@ -1,14 +1,27 @@
+import {
+  EVIDENCE_STATUSES,
+  FOAM_COVERAGE_STATUSES,
+  OBSERVATION_STATUSES,
+  OVERFLOW_STATUSES,
+  WATER_COLOUR_STATUSES,
+  WATER_COLOUR_VALUES,
+} from "./types";
 import type {
   HealthResponse,
   EvidenceStatus,
+  AnalyzerMeasurements,
   EventHistoryQuery,
   EventHistoryResponse,
+  FoamCoverageMeasurement,
   IndustrialEvent,
   MetricsResponse,
   Observation,
+  OverflowMeasurement,
   Percentiles,
   SourceHealth,
   SourceMetrics,
+  TankMeasurement,
+  WaterColourMeasurement,
   ZonesResponse,
 } from "./types";
 
@@ -41,10 +54,122 @@ function parseNullableNumber(value: unknown, field: string): number | null {
   return requiredNumber(value, field);
 }
 
+function optionalFiniteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function parseFoamCoverage(value: unknown): FoamCoverageMeasurement | undefined {
+  if (!isRecord(value) || value.status === undefined) return undefined;
+  const status = FOAM_COVERAGE_STATUSES.find((candidate) => candidate === value.status);
+  if (status === undefined) {
+    throw new Error("Invalid foam coverage status.");
+  }
+  return {
+    status,
+    foam_coverage_pct: optionalFiniteNumber(value.foam_coverage_pct),
+    raw_pct: optionalFiniteNumber(value.raw_pct),
+    calibrated: typeof value.calibrated === "boolean" ? value.calibrated : undefined,
+    frames_left: optionalFiniteNumber(value.frames_left),
+    updated_at: typeof value.updated_at === "string" ? value.updated_at : undefined,
+    error: typeof value.error === "string" ? value.error : undefined,
+  };
+}
+
+function parseOverflow(value: unknown): OverflowMeasurement | undefined {
+  if (!isRecord(value) || value.status === undefined) return undefined;
+  const status = OVERFLOW_STATUSES.find((candidate) => candidate === value.status);
+  if (status === undefined) {
+    throw new Error("Invalid overflow analyzer status.");
+  }
+  return {
+    status,
+    zone_id: typeof value.zone_id === "string" ? value.zone_id : undefined,
+    active: typeof value.active === "boolean" ? value.active : undefined,
+    changed_ratio: optionalFiniteNumber(value.changed_ratio),
+    error: typeof value.error === "string" ? value.error : undefined,
+  };
+}
+
+function parseWaterColour(value: unknown): WaterColourMeasurement | undefined {
+  if (!isRecord(value)) return undefined;
+  const status = value.status === undefined
+    ? undefined
+    : WATER_COLOUR_STATUSES.find((candidate) => candidate === value.status);
+  if (value.status !== undefined && status === undefined) {
+    throw new Error("Invalid water colour analyzer status.");
+  }
+  let lab: [number, number, number] | undefined;
+  if (value.lab !== undefined) {
+    if (!Array.isArray(value.lab) || value.lab.length !== 3) {
+      throw new Error("Invalid water colour Lab measurement.");
+    }
+    lab = [
+      requiredNumber(value.lab[0], "water_colour.lab[0]"),
+      requiredNumber(value.lab[1], "water_colour.lab[1]"),
+      requiredNumber(value.lab[2], "water_colour.lab[2]"),
+    ];
+  }
+  const colour = value.colour === undefined
+    ? undefined
+    : WATER_COLOUR_VALUES.find((candidate) => candidate === value.colour);
+  if (value.colour !== undefined && colour === undefined) {
+    throw new Error("Invalid water colour value.");
+  }
+  return {
+    status,
+    colour,
+    colour_vi: typeof value.colour_vi === "string" ? value.colour_vi : undefined,
+    lab,
+    chroma: optionalFiniteNumber(value.chroma),
+    hue_deg: optionalFiniteNumber(value.hue_deg),
+    hex: typeof value.hex === "string" ? value.hex : undefined,
+    balanced: typeof value.balanced === "boolean" ? value.balanced : undefined,
+    pixels: optionalFiniteNumber(value.pixels),
+    updated_at: typeof value.updated_at === "string" ? value.updated_at : undefined,
+    error: typeof value.error === "string" ? value.error : undefined,
+  };
+}
+
+function parseAnalyzers(value: unknown): AnalyzerMeasurements | undefined {
+  if (!isRecord(value)) return undefined;
+  const foamCoverage = parseFoamCoverage(value.foam_coverage);
+  const overflow = parseOverflow(value.overflow);
+  const waterColour = parseWaterColour(value.water_colour);
+  return {
+    ...(foamCoverage ? { foam_coverage: foamCoverage } : {}),
+    ...(overflow ? { overflow } : {}),
+    ...(waterColour ? { water_colour: waterColour } : {}),
+  };
+}
+
+function parseTanks(value: unknown): TankMeasurement[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new Error('Invalid API response: "tanks" must be an array.');
+  const tanks = value.map((tank, index) => {
+    if (!isRecord(tank)) throw new Error(`Invalid tank at index ${index}.`);
+    const tankAnalyzers = isRecord(tank.analyzers) ? tank.analyzers : {};
+    const foamCoverage = parseFoamCoverage(tank.foam_coverage ?? tankAnalyzers.foam_coverage);
+    const overflow = parseOverflow(tank.overflow ?? tankAnalyzers.overflow);
+    const waterColour = parseWaterColour(tank.water_colour ?? tankAnalyzers.water_colour);
+    return {
+      tank_id: requiredString(tank.tank_id, `tanks[${index}].tank_id`),
+      name: typeof tank.name === "string" ? tank.name : undefined,
+      ...(foamCoverage ? { foam_coverage: foamCoverage } : {}),
+      ...(overflow ? { overflow } : {}),
+      ...(waterColour ? { water_colour: waterColour } : {}),
+    };
+  });
+  if (new Set(tanks.map((tank) => tank.tank_id)).size !== tanks.length) {
+    throw new Error("Invalid API response: tank identifiers must be unique.");
+  }
+  return tanks;
+}
+
 function parseEvidenceStatus(value: unknown): EvidenceStatus | undefined {
   if (value === undefined) return undefined;
-  if (["none", "pending", "ready", "failed", "expired", "missing", "interrupted"].includes(String(value))) {
-    return value as EvidenceStatus;
+  const status = EVIDENCE_STATUSES.find((candidate) => candidate === value);
+  if (status !== undefined) {
+    return status;
   }
   throw new Error("Invalid evidence lifecycle status.");
 }
@@ -110,21 +235,36 @@ function parseHealthSource(value: unknown): SourceHealth {
  */
 function parseObservation(sourceId: string, value: unknown): Observation {
   // Older CV services return null until the first inference result.
-  if (value === null) return { source_id: sourceId, status: "waiting" };
+  if (value === null) return { status: "waiting", source_id: sourceId };
   if (!isRecord(value)) throw new Error(`Invalid observation for source "${sourceId}".`);
-  const status = requiredString(value.status, "status");
-  if (status === "waiting") {
-    return { source_id: requiredString(value.source_id, "source_id"), status };
-  }
-  if (status !== "ok" && status !== "error") {
+  const rawStatus = requiredString(value.status, "status");
+  const status = OBSERVATION_STATUSES.find((candidate) => candidate === rawStatus);
+  if (status === undefined) {
     throw new Error(`Invalid observation status for source "${sourceId}".`);
+  }
+  const rawAnalyzers = isRecord(value.analyzers) ? value.analyzers : undefined;
+  const analyzers = parseAnalyzers(rawAnalyzers);
+  const legacyFoamCoverage = parseFoamCoverage(value.foam_coverage);
+  const legacyWaterColour = parseWaterColour(value.water_colour);
+  const normalizedAnalyzers = {
+    ...analyzers,
+    ...(!analyzers?.foam_coverage && legacyFoamCoverage ? { foam_coverage: legacyFoamCoverage } : {}),
+    ...(!analyzers?.water_colour && legacyWaterColour ? { water_colour: legacyWaterColour } : {}),
+  };
+  const analyzerFields = Object.keys(normalizedAnalyzers).length ? { analyzers: normalizedAnalyzers } : {};
+  const tanks = parseTanks(value.tanks ?? rawAnalyzers?.tanks);
+  const tankFields = tanks ? { tanks } : {};
+  if (status === "waiting") {
+    return { status, source_id: requiredString(value.source_id, "source_id"), ...analyzerFields, ...tankFields };
   }
   if (status === "error") {
     return {
-      source_id: requiredString(value.source_id, "source_id"),
       status,
+      source_id: requiredString(value.source_id, "source_id"),
       measured_at: typeof value.measured_at === "string" ? value.measured_at : undefined,
       error: typeof value.error === "string" ? value.error : "Inference failed.",
+      ...analyzerFields,
+      ...tankFields,
     };
   }
   const counts: Record<string, number> = {};
@@ -148,14 +288,16 @@ function parseObservation(sourceId: string, value: unknown): Observation {
       })
     : [];
   return {
-    source_id: requiredString(value.source_id, "source_id"),
     status,
+    source_id: requiredString(value.source_id, "source_id"),
     seq: typeof value.seq === "number" ? value.seq : undefined,
     measured_at: typeof value.measured_at === "string" ? value.measured_at : undefined,
     counts,
     tracks,
     infer_ms: typeof value.infer_ms === "number" ? value.infer_ms : undefined,
     latency_ms: typeof value.latency_ms === "number" ? value.latency_ms : undefined,
+    ...analyzerFields,
+    ...tankFields,
   };
 }
 
@@ -310,8 +452,16 @@ export async function fetchZones(signal?: AbortSignal): Promise<ZonesResponse> {
           const minDwell = requiredNumber(zone.min_dwell_s, "min_dwell_s");
           const lostTimeout = requiredNumber(zone.lost_timeout_s, "lost_timeout_s");
           if (minDwell < 0 || lostTimeout < 0) throw new Error("Invalid zone timing from /zones.");
+          if (zone.event_type !== undefined && zone.event_type !== "zone_intrusion" && zone.event_type !== "foreign_object") {
+            throw new Error("Invalid zone event type from /zones.");
+          }
+          if (zone.tank_id !== undefined && zone.tank_id !== null && typeof zone.tank_id !== "string") {
+            throw new Error("Invalid zone tank identifier from /zones.");
+          }
           return {
             zone_id: requiredString(zone.zone_id, "zone_id"),
+            event_type: zone.event_type,
+            tank_id: zone.tank_id,
             polygon: zone.polygon.map((point): [number, number] => {
               if (!Array.isArray(point) || point.length !== 2) throw new Error("Invalid zone coordinate.");
               return [requiredNumber(point[0], "polygon.x"), requiredNumber(point[1], "polygon.y")];

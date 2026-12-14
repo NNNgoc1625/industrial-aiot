@@ -1,6 +1,6 @@
-# Industrial AIoT Operator UI
+# Wastewater Tank Monitoring UI
 
-Feature-based React + TypeScript frontend for the team's on-prem monitoring prototype. It uses `aiot-stream-cv` read API and includes local-only event/sensor record validation. Uploaded files are processed in the browser and are not sent to a server.
+Feature-based React + TypeScript frontend for monitoring foam coverage, foreign objects, and overflow during wastewater-tank cleaning. It uses the backend proxy for the `aiot-stream-cv` API and includes local-only event/sensor record validation. Uploaded files are processed in the browser and are not sent to a server.
 
 ## Run locally
 
@@ -58,15 +58,20 @@ Manual checks with the sample configuration:
 
 Select a camera card to open its larger annotated snapshot and per-source details: input/processing
 FPS, inference time, frame latency, received/dropped frames, reconnect count and latency p95.
-Current track IDs, confidence, zone membership and the number of people in restricted zones are
-shown only for fresh successful AI results from a healthy camera. Multiple overlapping zones do
-not double-count a person in the source total. Being inside a zone does not imply an intrusion
-alert has already fired: the configured dwell time still applies.
+Foam coverage is read only from `observation.analyzers.foam_coverage`. A percentage is shown only
+for an `ok` measurement with a value in the 0–100 range; missing or invalid values are not shown
+as `0%`. Calibration and analyzer errors are shown with their status, error text, and available
+update time. The CV contract supports multiple tanks on one camera: each tank has its own scalar
+foam, overflow, and water-colour measurements, and a tank without an `overflow` key is not shown
+as either overflowing or clear. Legacy single-tank analyzer fields are normalized into the same
+frontend measurement model. Overflow events identify their tank; water-colour changes have their
+own label and details. Source lifecycle events remain part of the shared event stream but are
+grouped separately in the filter. The legacy `zone_intrusion` event remains “Xâm nhập vùng”;
+`foreign_object` is shown as “Dị vật”.
 
-The read-only `GET /zones` endpoint supplies polygons in original-frame pixel coordinates, class
-filters and dwell/leave timers, including sources with no zones. Missing/stale zone data is marked
-explicitly and does not prevent the four core monitoring endpoints from working. An older CV API
-without `/zones` can still supply monitoring data; rebuild/restart CV to enable zone details.
+The read-only `GET /zones` endpoint supplies configured monitoring polygons in original-frame pixel
+coordinates, class filters and dwell/leave timers, including sources with no zones. Missing/stale
+zone data is marked explicitly and does not prevent the four core monitoring endpoints from working.
 Configuration changes still require editing the CV YAML file and restarting CV.
 
 Snapshots display loading/error states, time out after four seconds, and retry on the next poll.
@@ -74,9 +79,59 @@ The larger preview also has a manual retry button. Image errors are independent 
 This view uses periodically refreshed JPEG snapshots; continuous video playback is not included.
 Demo mode includes sample track IDs and zone configuration without making snapshot requests.
 
-Manual checks: select each camera, verify its details replace the previous camera, inspect zone
-coordinates/timers, disconnect a source and confirm old tracks disappear, and interrupt snapshot
-requests to verify image errors and retry independently of the JSON API.
+Manual checks: select each camera and tank, verify per-tank foam percentage, water colour and
+timestamps, confirm missing values never appear as `0%`, and inspect calibration/error states.
+Check that a tank without an `overflow` measurement has no overflow status, and that overflow,
+foreign-object, water-colour, and source lifecycle events use the correct labels and filters.
+Also inspect zone coordinates/timers, disconnect a source, and interrupt snapshot requests to
+verify errors and retry independently of the JSON API.
+
+### Testing without a webcam
+
+The CV service can use its recorded sample video instead of a USB camera. In the
+[CV repository](../../aiot-stream-cv), download the sample assets and select regions from the video:
+
+```bash
+python scripts/download_assets.py
+python scripts/pick_roi.py --source data/vtest.avi --clean calib/clean.jpg
+```
+
+Run the CV service with a source configured to use `data/vtest.avi` to exercise the stream and
+authenticated API path. This video shows a generic outdoor scene, not a wastewater tank, so its
+foam percentage is not meaningful and overflow alerts are unlikely. Use the frontend's **Dữ liệu
+mẫu** toggle to verify the Vietnamese event labels, filters, and example foam/error states without
+relying on CV detections.
+
+### Frontend analyzer contract
+
+The frontend observation DTO places analyzer measurements under `analyzers`; `foam_coverage` is
+read only from there and is not part of the frontend's top-level observation shape. The frontend
+mock follows the same shape:
+
+```json
+{
+  "status": "ok",
+  "source_id": "cam01",
+  "analyzers": {
+    "foam_coverage": {
+      "status": "ok",
+      "foam_coverage_pct": 94.3,
+      "updated_at": "2026-11-30T10:00:00+07:00"
+    }
+  }
+}
+```
+
+Manual checks: verify real nested foam and water-colour measurements through the authenticated
+backend; verify the legacy single-tank shape and the multi-tank array, including a tank with no
+overflow analyzer. Check calibration, analyzer error, and missing-measurement displays, update
+timestamps, and filters for `foreign_object`, `overflow`, and `water_colour_change`.
+
+`Observation.tanks` is the normalized frontend shape for the CV contract's multi-tank readings
+(which may arrive under top-level `tanks` or `analyzers.tanks`). Measurements remain scalar per
+tank. Single-tank legacy fields such as top-level `foam_coverage` and `water_colour` are normalized
+under frontend `analyzers`; they are not exposed as top-level frontend observation fields. Optional
+analyzer keys indicate that the corresponding measurement is not configured, not a negative result.
 
 ## Event history and evidence (P2)
 

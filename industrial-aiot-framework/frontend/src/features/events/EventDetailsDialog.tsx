@@ -87,6 +87,11 @@ function EventDetailsContent({ event, onClose, demoMode }: Required<EventDetails
   const clipStatus = current.clip_status ?? (current.evidence_clip ? "ready" : "none");
   const imageUrl = evidenceUrl(current.evidence_path);
   const clipUrl = evidenceUrl(current.evidence_clip);
+  const overflow = current.event_type === "overflow";
+  const waterColourChange = current.event_type === "water_colour_change";
+  const objectEvent = current.event_type === "foreign_object" || current.event_type === "zone_intrusion";
+  const sourceEvent = current.event_type === "source_offline"
+    || current.event_type === "source_recovered" || current.event_type === "source_ended";
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <section ref={dialog} tabIndex={-1} className="event-dialog" role="dialog" aria-modal="true" aria-labelledby="event-dialog-title">
@@ -96,8 +101,39 @@ function EventDetailsContent({ event, onClose, demoMode }: Required<EventDetails
         <dl className="detail-grid">
           <div><dt>Mã sự kiện</dt><dd>{current.event_id}</dd></div><div><dt>Camera</dt><dd>{current.source_id}</dd></div>
           <div><dt>Thời điểm ghi nhận</dt><dd>{formatDateTime(current.occurred_at)}</dd></div><div><dt>Thời điểm lưu</dt><dd>{formatDateTime(current.created_at)}</dd></div>
-          <div><dt>Vùng cấm</dt><dd>{String(current.result.zone_id ?? "—")}</dd></div><div><dt>ID đối tượng</dt><dd>{current.result.track_id == null ? "—" : `#${current.result.track_id}`}</dd></div>
-          <div><dt>Thời gian trong vùng</dt><dd>{current.result.dwell_s == null ? "—" : `${current.result.dwell_s} giây`}</dd></div>
+          {overflow ? <>
+            <div><dt>Bể</dt><dd>{String(current.result.tank_id ?? "—")}</dd></div>
+            <div><dt>Vùng tràn</dt><dd>{String(current.result.zone_id ?? "—")}</dd></div>
+            <div><dt>Vùng thay đổi</dt><dd>{typeof current.result.changed_ratio === "number"
+              && current.result.changed_ratio >= 0 && current.result.changed_ratio <= 1
+              ? `${(current.result.changed_ratio * 100).toFixed(1)}%` : "—"}</dd></div>
+            <div><dt>Ngưỡng cảnh báo</dt><dd>{typeof current.result.on_ratio === "number"
+              && current.result.on_ratio >= 0 && current.result.on_ratio <= 1
+              ? `${(current.result.on_ratio * 100).toFixed(1)}%` : "—"}</dd></div>
+          </> : waterColourChange ? <>
+            <div><dt>Bể</dt><dd>{String(current.result.tank_id ?? "—")}</dd></div>
+            <div><dt>Màu trước đó</dt><dd>{String(current.result.from_vi ?? current.result.from ?? "—")}</dd></div>
+            <div><dt>Màu hiện tại</dt><dd>{String(current.result.to_vi ?? current.result.to ?? "—")}</dd></div>
+            <div><dt>Giá trị Lab</dt><dd>{Array.isArray(current.result.lab) && current.result.lab.length === 3
+              ? current.result.lab.map((value) => typeof value === "number" ? value.toFixed(2) : "—").join(", ") : "—"}</dd></div>
+            <div><dt>Mã màu</dt><dd>{String(current.result.hex ?? "—")}</dd></div>
+            <div><dt>Đã cân bằng màu</dt><dd>{typeof current.result.balanced === "boolean" ? current.result.balanced ? "Có" : "Không" : "—"}</dd></div>
+          </> : objectEvent ? <>
+            <div><dt>Vùng giám sát</dt><dd>{String(current.result.zone_id ?? "—")}</dd></div>
+            <div><dt>Bể</dt><dd>{String(current.result.tank_id ?? "—")}</dd></div>
+            <div><dt>ID đối tượng</dt><dd>{current.result.track_id == null ? "—" : `#${current.result.track_id}`}</dd></div>
+            <div><dt>Loại đối tượng</dt><dd>{current.result.class === "foreign_object" ? "Dị vật" : String(current.result.class ?? "—")}</dd></div>
+            <div><dt>Độ tin cậy</dt><dd>{typeof current.result.confidence === "number"
+              ? `${Math.round(current.result.confidence * 100)}%` : "—"}</dd></div>
+            <div><dt>Thời gian trong vùng</dt><dd>{current.result.dwell_s == null ? "—" : `${current.result.dwell_s} giây`}</dd></div>
+            {Array.isArray(current.result.bbox) && current.result.bbox.length === 4
+              && current.result.bbox.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate))
+              && <div><dt>Hộp giới hạn (x1, y1, x2, y2)</dt><dd>{current.result.bbox.map((coordinate) => Number(coordinate).toFixed(1)).join(", ")} px</dd></div>}
+          </> : sourceEvent ? <>
+            <div><dt>Trạng thái nguồn</dt><dd>{String(current.result.state ?? "—")}</dd></div>
+            <div><dt>Lỗi gần nhất</dt><dd>{String(current.result.last_error ?? "—")}</dd></div>
+            <div><dt>Lần kết nối lại</dt><dd>{String(current.result.reconnects ?? "—")}</dd></div>
+          </> : null}
         </dl>
         <h3 className="section-title">Ảnh bằng chứng</h3>
         {imageStatus === "ready" && imageUrl ? <EvidenceImage key={`${imageUrl}-${refresh}`} url={imageUrl} eventId={current.event_id} />
