@@ -13,6 +13,12 @@ import { DataTable } from "../DataTable";
 
 const col = createColumnHelper<TankView>();
 const ms = (p?: Percentiles) => (p?.p95 != null ? `${formatNumber(p.p95)} ms` : "—");
+/** Slowest foam analyzer of a camera; with several tanks the keys are "tank_a.foam_coverage". */
+const foamTiming = (timings: Record<string, Percentiles> = {}) =>
+  Object.entries(timings)
+    .filter(([key]) => key === "foam_coverage" || key.endsWith(".foam_coverage"))
+    .map(([, timing]) => timing)
+    .sort((a, b) => (b.p95 ?? 0) - (a.p95 ?? 0))[0];
 const num = { meta: { align: "right" as const, className: "font-mono" } };
 
 /** Per-camera throughput and latency from /health and /metrics. */
@@ -47,7 +53,7 @@ export function CameraTable() {
       }),
       col.display({ id: "infer", header: "YOLO p95", ...num, cell: (c) => ms(c.row.original.metrics?.infer_ms) }),
       col.display({ id: "latency", header: "Độ trễ p95", ...num, cell: (c) => ms(c.row.original.metrics?.latency_ms) }),
-      col.display({ id: "foam", header: "Phân tích bọt p95", ...num, cell: (c) => ms(c.row.original.metrics?.analyzer_ms?.foam_coverage) }),
+      col.display({ id: "foam", header: "Phân tích bọt p95", ...num, cell: (c) => ms(foamTiming(c.row.original.metrics?.analyzer_ms)) }),
       col.display({ id: "reconnects", header: "Kết nối lại", ...num, cell: (c) => c.row.original.health?.reconnects ?? 0 }),
       col.display({ id: "clips", header: "Clip lỗi", ...num, cell: (c) => c.row.original.metrics?.clips_failed ?? "—" }),
     ],

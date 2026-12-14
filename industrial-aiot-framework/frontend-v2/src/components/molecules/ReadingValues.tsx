@@ -2,7 +2,7 @@ import { Swatch } from "@/components/atoms/Swatch";
 import { cn } from "@/lib/cn";
 import type { Measurement } from "@/lib/api/types";
 import { formatNumber } from "@/lib/domain/format";
-import { isOk, pendingText } from "@/lib/domain/tankView";
+import { isOk, overflowSummary, pendingText } from "@/lib/domain/tankView";
 
 const Pending = ({ m }: { m?: Measurement }) => <span className="text-sm font-medium text-slate-400">{pendingText(m)}</span>;
 
@@ -13,7 +13,9 @@ export function FoamValue({ m, threshold, className }: { m?: Measurement; thresh
   return <span className={cn(high ? "text-amber-600" : "text-slate-900", className)}>{formatNumber(m!.foam_coverage_pct)}%</span>;
 }
 
-export function OverflowValue({ m, className }: { m?: Measurement; className?: string }) {
+/** Overflow state over all check zones of a tank. */
+export function OverflowValue({ zones, className }: { zones?: Measurement[]; className?: string }) {
+  const m = overflowSummary(zones);
   if (!isOk(m)) return <Pending m={m} />;
   return <span className={cn(m!.active ? "text-red-600" : "text-emerald-700", className)}>{m!.active ? "Đang tràn" : "Không tràn"}</span>;
 }

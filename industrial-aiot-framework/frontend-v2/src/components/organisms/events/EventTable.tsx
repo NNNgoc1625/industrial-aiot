@@ -5,9 +5,9 @@ import { useMemo } from "react";
 import { AlertStatusBadge } from "@/components/molecules/AlertStatusBadge";
 import { EventTypeBadge } from "@/components/molecules/EventTypeBadge";
 import type { AlertStatus, CvEvent } from "@/lib/api/types";
-import { eventSummary } from "@/lib/domain/eventTypes";
+import { eventSummary, eventTankId } from "@/lib/domain/eventTypes";
 import { formatDate, formatTime } from "@/lib/domain/format";
-import { useTankName } from "@/lib/hooks/useTanks";
+import { useSubTankName, useTankName } from "@/lib/hooks/useTanks";
 import { DataTable } from "../DataTable";
 import { EvidenceIcons } from "./EvidenceIcons";
 
@@ -23,6 +23,7 @@ interface EventTableProps {
 /** CV events with their alert status (when the event became an alert). */
 export function EventTable({ events, statuses = {}, showTank = true, onOpen }: EventTableProps) {
   const tankName = useTankName();
+  const subTankName = useSubTankName();
   const columns = useMemo(
     () => [
       col.accessor("occurred_at", {
@@ -39,7 +40,7 @@ export function EventTable({ events, statuses = {}, showTank = true, onOpen }: E
             header: "Bể",
             cell: (c) => (
               <div>
-                <div className="text-slate-900">{tankName(c.getValue())}</div>
+                <div className="text-slate-900">{tankName(c.getValue(), eventTankId(c.row.original.result))}</div>
                 <div className="font-mono text-[11px] text-slate-400">{c.getValue()}</div>
               </div>
             ),
@@ -50,7 +51,12 @@ export function EventTable({ events, statuses = {}, showTank = true, onOpen }: E
         id: "summary",
         header: "Nội dung",
         meta: { className: "text-slate-600" },
-        cell: (c) => eventSummary(c.row.original.event_type, c.row.original.result),
+        cell: (c) => {
+          const { source_id, event_type, result } = c.row.original;
+          // Without the tank column, a camera with several tanks still has to say which one.
+          const tank = showTank ? undefined : subTankName(source_id, eventTankId(result));
+          return [tank, eventSummary(event_type, result)].filter(Boolean).join(" · ");
+        },
       }),
       col.display({
         id: "evidence",
@@ -67,7 +73,7 @@ export function EventTable({ events, statuses = {}, showTank = true, onOpen }: E
       }),
       col.display({ id: "open", header: "", meta: { align: "right" }, cell: () => <ChevronRight className="ml-auto h-4 w-4 text-slate-300" /> }),
     ],
-    [showTank, statuses, tankName],
+    [showTank, statuses, tankName, subTankName],
   );
   return <DataTable data={events} columns={columns} rowKey={(e) => e.event_id} onRowClick={onOpen} />;
 }
