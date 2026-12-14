@@ -7,6 +7,7 @@ import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { AlertListItem } from "@/components/molecules/AlertListItem";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { useAlerts } from "@/lib/hooks/useAlerts";
+import { eventTankId } from "@/lib/domain/eventTypes";
 import { useNow } from "@/lib/hooks/useNow";
 import { useTankName } from "@/lib/hooks/useTanks";
 
@@ -36,7 +37,7 @@ export function NotificationBell() {
                 <AlertListItem
                   key={alert.event_id}
                   alert={alert}
-                  tankName={tankName(alert.source_id)}
+                  tankName={tankName(alert.source_id, eventTankId(alert.result))}
                   now={now}
                   onSelect={() => {
                     setOpen(false);

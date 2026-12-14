@@ -2,7 +2,7 @@
 import { Card } from "@/components/atoms/Card";
 import { CardHeader } from "@/components/molecules/CardHeader";
 import { KeyValueList } from "@/components/molecules/KeyValueList";
-import type { TankView } from "@/lib/domain/tankView";
+import { foamOnlyPerTank, type TankView } from "@/lib/domain/tankView";
 import { holdLabel } from "./holdOptions";
 
 export function TankThresholdCard({ tank, onEdit }: { tank: TankView; onEdit?: () => void }) {
@@ -20,6 +20,9 @@ export function TankThresholdCard({ tank, onEdit }: { tank: TankView; onEdit?: (
           ['"Đổi màu nước" vào Cảnh báo', settings.colour_alerts ? "Bật" : "Tắt"],
         ]}
       />
+      {foamOnlyPerTank(tank) && (
+        <p className="px-5 pb-4 text-xs text-slate-400">Ngưỡng bọt dùng chung cho mọi bể của camera để tô màu. Hệ thống chưa tạo cảnh báo bọt riêng từng bể.</p>
+      )}
     </Card>
   );
 }

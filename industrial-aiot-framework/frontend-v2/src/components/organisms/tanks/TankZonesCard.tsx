@@ -3,7 +3,7 @@ import { Card } from "@/components/atoms/Card";
 import { CardHeader } from "@/components/molecules/CardHeader";
 import { formatNumber } from "@/lib/domain/format";
 import { eventType } from "@/lib/domain/eventTypes";
-import { isOk, type TankView } from "@/lib/domain/tankView";
+import { hasSeveralTanks, isOk, pendingText, type TankView } from "@/lib/domain/tankView";
 import { useZones } from "@/lib/hooks/useCv";
 
 function ZoneItem({ colour, name, kind, detail }: { colour: string; name: string; kind: string; detail: string }) {
@@ -19,10 +19,16 @@ function ZoneItem({ colour, name, kind, detail }: { colour: string; name: string
   );
 }
 
-/** Object zones from /zones plus the overflow check zone reported by the analyzer. */
+/** Object zones from /zones plus the overflow check zones reported by the analyzers. */
 export function TankZonesCard({ tank }: { tank: TankView }) {
   const zones = useZones().data?.find((s) => s.source_id === tank.sourceId)?.zones ?? [];
-  const overflow = tank.overflow;
+  const several = hasSeveralTanks(tank);
+  const overflowZones = tank.units.flatMap((unit) =>
+    (unit.overflow ?? []).filter((zone) => zone.zone_id).map((zone) => ({ unit, zone })));
+  const tankPrefix = (tankId?: string | null) => {
+    const unit = several && tankId ? tank.units.find((u) => u.tankId === tankId) : undefined;
+    return unit ? `${unit.name} · ` : "";
+  };
   return (
     <Card>
       <CardHeader title="Vùng đã cấu hình" />
@@ -33,18 +39,21 @@ export function TankZonesCard({ tank }: { tank: TankView }) {
             colour="bg-orange-500"
             name={zone.zone_id}
             kind={eventType(zone.event_type).label.toLowerCase()}
-            detail={`Ở lại ≥ ${zone.min_dwell_s} s · mất dấu sau ${zone.lost_timeout_s} s · lớp: ${zone.classes?.join(", ") ?? "tất cả"}`}
+            detail={`${tankPrefix(zone.tank_id)}Ở lại ≥ ${zone.min_dwell_s} s · mất dấu sau ${zone.lost_timeout_s} s · lớp: ${zone.classes?.join(", ") ?? "tất cả"}`}
           />
         ))}
-        {overflow?.zone_id && (
+        {overflowZones.map(({ unit, zone }) => (
           <ZoneItem
+            key={`${unit.tankId ?? ""}/${zone.zone_id}`}
             colour="bg-red-500"
-            name={overflow.zone_id}
+            name={zone.zone_id!}
             kind="vùng kiểm tra tràn"
-            detail={isOk(overflow) ? `Hiện ${formatNumber((overflow.changed_ratio ?? 0) * 100, 0)}% vùng thay đổi` : "Đang học vùng trống"}
+            detail={`${tankPrefix(unit.tankId)}${isOk(zone)
+              ? `${zone.active ? "Đang tràn · " : ""}Hiện ${formatNumber((zone.changed_ratio ?? 0) * 100, 0)}% vùng thay đổi`
+              : [pendingText(zone), zone.error].filter(Boolean).join(": ")}`}
           />
-        )}
-        {!zones.length && !overflow?.zone_id && <li className="text-slate-500">Chưa có vùng nào.</li>}
+        ))}
+        {!zones.length && !overflowZones.length && <li className="text-slate-500">Chưa có vùng nào.</li>}
       </ul>
       <p className="px-5 pb-4 text-xs text-slate-400">Sửa vùng trong file cấu hình CV rồi khởi động lại cv-api.</p>
     </Card>

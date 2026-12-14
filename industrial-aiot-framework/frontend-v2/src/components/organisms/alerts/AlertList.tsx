@@ -4,6 +4,7 @@ import { AlertListItem } from "@/components/molecules/AlertListItem";
 import { QueryState } from "@/components/molecules/QueryState";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import type { Alert } from "@/lib/api/types";
+import { eventTankId } from "@/lib/domain/eventTypes";
 import { useNow } from "@/lib/hooks/useNow";
 import { useTankName } from "@/lib/hooks/useTanks";
 
@@ -26,7 +27,7 @@ export function AlertList({ alerts = [], isLoading, error, selectedId, onSelect,
           <AlertListItem
             key={alert.event_id}
             alert={alert}
-            tankName={tankName(alert.source_id)}
+            tankName={tankName(alert.source_id, eventTankId(alert.result))}
             now={now}
             selected={alert.event_id === selectedId}
             onSelect={onSelect}

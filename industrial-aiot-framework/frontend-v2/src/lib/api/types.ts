@@ -34,7 +34,7 @@ export interface SourceHealth {
 }
 
 export interface Measurement {
-  status: "ok" | "calibrating" | "learning" | "no_water" | "error" | string;
+  status: "ok" | "calibrating" | "learning" | "no_water" | "error" | "stale" | string;
   error?: string;
   updated_at?: string;
   foam_coverage_pct?: number;
@@ -46,6 +46,20 @@ export interface Measurement {
   colour?: string;
   colour_vi?: string;
   hex?: string;
+}
+
+/** Measurements by analyzer; a missing key means that analyzer is not configured. */
+export interface Analyzers {
+  foam_coverage?: Measurement;
+  /** A list when the tank has several check zones. */
+  overflow?: Measurement | Measurement[];
+  water_colour?: Measurement;
+}
+
+/** One tank of a camera that watches several. */
+export interface ObservationTank extends Analyzers {
+  tank_id: string;
+  name?: string;
 }
 
 export interface Track {
@@ -61,7 +75,8 @@ export interface Observation {
   status: "ok" | "error" | "waiting";
   measured_at?: string;
   tracks?: Track[];
-  analyzers?: Record<string, Measurement>;
+  analyzers?: Analyzers & { tanks?: ObservationTank[] };
+  tanks?: ObservationTank[];
   error?: string;
 }
 
@@ -90,6 +105,7 @@ export interface SourceMetrics {
 export interface Zone {
   zone_id: string;
   event_type: string;
+  tank_id?: string | null;
   polygon: number[][];
   min_dwell_s: number;
   lost_timeout_s: number;

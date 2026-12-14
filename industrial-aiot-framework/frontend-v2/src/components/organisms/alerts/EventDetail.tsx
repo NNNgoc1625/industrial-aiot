@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/atoms/Skeleton";
 import { AlertStatusBadge } from "@/components/molecules/AlertStatusBadge";
 import { Notice } from "@/components/molecules/Notice";
 import { SectionTitle } from "@/components/molecules/SectionTitle";
-import { eventSummary, eventType } from "@/lib/domain/eventTypes";
+import { eventSummary, eventTankId, eventType } from "@/lib/domain/eventTypes";
 import { formatDateTime } from "@/lib/domain/format";
 import { useAlert } from "@/lib/hooks/useAlerts";
 import { useCvEvent } from "@/lib/hooks/useCv";
@@ -45,7 +45,7 @@ export function EventDetail({ eventId, knownType, aside }: EventDetailProps) {
             {alert.data && <AlertStatusBadge status={alert.data.status} />}
           </div>
           <div className="mt-0.5 text-xs text-slate-500">
-            {tankName(base.source_id)} · {formatDateTime(base.occurred_at)} · <span className="font-mono break-all">{base.event_id}</span>
+            {tankName(base.source_id, eventTankId(base.result))} · {formatDateTime(base.occurred_at)} · <span className="font-mono break-all">{base.event_id}</span>
           </div>
           <p className="mt-1 text-sm text-slate-600">{eventSummary(base.event_type, base.result)}</p>
         </div>
@@ -70,7 +70,7 @@ export function EventDetail({ eventId, knownType, aside }: EventDetailProps) {
         </div>
         <div>
           <SectionTitle>Kết quả phân tích</SectionTitle>
-          <ResultList result={base.result} />
+          <ResultList type={base.event_type} result={base.result} />
           {alert.data?.assignee && (
             <div className="mt-4 text-sm">
               <div className="text-xs text-slate-500">Người phụ trách</div>

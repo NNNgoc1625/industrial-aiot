@@ -14,7 +14,8 @@ const RANGES: { id: SeriesRange; label: string; spanS: number }[] = [
   { id: "24h", label: "24 giờ", spanS: 86400 },
 ];
 
-export function FoamChartCard({ sourceId, threshold }: { sourceId: string; threshold: number }) {
+/** `unavailable`: foam is measured per tank, which the backend does not store. */
+export function FoamChartCard({ sourceId, threshold, unavailable }: { sourceId: string; threshold: number; unavailable?: boolean }) {
   const [range, setRange] = useState<SeriesRange>("1h");
   const { data, isLoading } = useFoamSeries(range, sourceId);
   const spanS = RANGES.find((r) => r.id === range)!.spanS;
@@ -26,7 +27,9 @@ export function FoamChartCard({ sourceId, threshold }: { sourceId: string; thres
         actions={<Segmented ariaLabel="Khoảng thời gian" options={RANGES} value={range} onChange={setRange} />}
       />
       <div className="px-3 pb-4">
-        {isLoading ? <Skeleton className="mx-2 h-60" /> : (
+        {unavailable ? (
+          <p className="px-2 py-6 text-sm text-slate-500">Hệ thống chưa lưu xu hướng bọt riêng từng bể. Xem mức bọt hiện tại ở phần số liệu của từng bể.</p>
+        ) : isLoading ? <Skeleton className="mx-2 h-60" /> : (
           <FoamChart points={data?.series[sourceId] ?? []} threshold={threshold} spanS={spanS} bucketS={data?.bucket_s ?? 10} />
         )}
       </div>

@@ -15,6 +15,7 @@ import { TankZonesCard } from "@/components/organisms/tanks/TankZonesCard";
 import { ThresholdDialog } from "@/components/organisms/tanks/ThresholdDialog";
 import { TwoColumn } from "@/components/templates/TwoColumn";
 import { isAdmin } from "@/lib/domain/roles";
+import { foamOnlyPerTank } from "@/lib/domain/tankView";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useTankView } from "@/lib/hooks/useTanks";
 
@@ -31,7 +32,7 @@ export default function TankPage() {
       <TankHeader tank={tank} onEdit={onEdit} />
       <TwoColumn
         sideWidth="340px"
-        main={<><TankSnapshotCard tank={tank} /><FoamChartCard sourceId={sourceId} threshold={tank.settings.foam_threshold_pct} /><TankEventsCard sourceId={sourceId} /></>}
+        main={<><TankSnapshotCard tank={tank} /><FoamChartCard sourceId={sourceId} threshold={tank.settings.foam_threshold_pct} unavailable={foamOnlyPerTank(tank)} /><TankEventsCard sourceId={sourceId} /></>}
         side={<><TankReadings tank={tank} /><TankThresholdCard tank={tank} onEdit={onEdit} /><TankZonesCard tank={tank} /><TankCameraCard tank={tank} /></>}
       />
       {editing && <ThresholdDialog tank={tank} onClose={() => setEditing(false)} />}

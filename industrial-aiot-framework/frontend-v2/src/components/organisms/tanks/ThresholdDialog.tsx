@@ -11,7 +11,7 @@ import { TextField } from "@/components/molecules/TextField";
 import { errorMessage } from "@/lib/api/errors";
 import type { TankSettings } from "@/lib/api/types";
 import { formatNumber } from "@/lib/domain/format";
-import { isOk, type TankView } from "@/lib/domain/tankView";
+import { hasSeveralTanks, highestFoam, isOk, type TankView } from "@/lib/domain/tankView";
 import { useUpdateTank } from "@/lib/hooks/useTanks";
 import { HOLD_OPTIONS } from "./holdOptions";
 
@@ -21,6 +21,7 @@ const settingsOf = ({ source_id: _, ...rest }: TankView["settings"]): TankSettin
 export function ThresholdDialog({ tank, onClose }: { tank: TankView; onClose: () => void }) {
   const [form, setForm] = useState<TankSettings>(() => settingsOf(tank.settings));
   const update = useUpdateTank();
+  const foam = highestFoam(tank);
   const set = <K extends keyof TankSettings>(key: K, value: TankSettings[K]) => setForm((f) => ({ ...f, [key]: value }));
   const save = () => update.mutate({ sourceId: tank.sourceId, settings: form }, { onSuccess: onClose });
   const holdOptions = HOLD_OPTIONS.some((o) => o.id === String(form.foam_hold_s))
@@ -49,7 +50,7 @@ export function ThresholdDialog({ tank, onClose }: { tank: TankView; onClose: ()
           label="Bọt phủ mặt bể vượt"
           value={form.foam_threshold_pct}
           onChange={(v) => set("foam_threshold_pct", v)}
-          hint={`Hiện tại: ${isOk(tank.foam) ? `${formatNumber(tank.foam?.foam_coverage_pct)}%` : "chưa xác định"}`}
+          hint={`Hiện tại${hasSeveralTanks(tank) ? " (bể cao nhất)" : ""}: ${isOk(foam) ? `${formatNumber(foam?.foam_coverage_pct)}%` : "chưa xác định"}`}
         />
         <Select label="Kéo dài ít nhất" icon={Timer} options={holdOptions} value={String(form.foam_hold_s)} onChange={(v) => set("foam_hold_s", Number(v))} />
         <Checkbox isSelected={form.colour_alerts} onChange={(v) => set("colour_alerts", v)}>Đưa sự kiện &quot;Đổi màu nước&quot; vào Cảnh báo</Checkbox>

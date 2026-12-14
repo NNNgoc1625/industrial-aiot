@@ -12,7 +12,7 @@ export interface HistoryQuery {
 
 /** Read-only CV service endpoints, proxied by the backend (session required). */
 export const cvApi = {
-  health: () => http.get<{ sources: SourceHealth[] }>("/health").then((r) => r.data.sources),
+  health: () => http.get<{ time: string; sources: SourceHealth[] }>("/health").then((r) => r.data),
   observations: () => http.get<Record<string, Observation>>("/observations").then((r) => r.data),
   metrics: () => http.get<{ sources: SourceMetrics[] }>("/metrics").then((r) => r.data.sources),
   zones: () =>

@@ -9,10 +9,14 @@ import { useTodayEventCounts } from "@/lib/hooks/useEventCounts";
 export function OverviewKpis({ tanks }: { tanks: TankView[] }) {
   const counts = useAlerts({ status: "open", limit: 1 }).data?.counts;
   const today = useTodayEventCounts();
-  const online = tanks.filter((t) => t.state !== "offline").length;
-  const foams = tanks.filter((t) => isOk(t.foam)).map((t) => t.foam!.foam_coverage_pct ?? 0);
+  const units = tanks.flatMap((t) => t.units);
+  const watched = tanks.filter((t) => t.live).flatMap((t) => t.units).length;
+  const offline = tanks.filter((t) => t.state === "offline").length;
+  const silent = tanks.filter((t) => !t.live).length - offline;
+  const foams = units.filter((u) => isOk(u.foam)).map((u) => u.foam!.foam_coverage_pct ?? 0);
   const avgFoam = foams.length ? foams.reduce((a, b) => a + b, 0) / foams.length : null;
-  const overFoam = tanks.filter((t) => t.state === "foam").length;
+  // By value, not by state: a tank that overflows can be above its foam threshold too.
+  const overFoam = tanks.flatMap((t) => t.units.filter((u) => isOk(u.foam) && (u.foam!.foam_coverage_pct ?? 0) >= t.settings.foam_threshold_pct)).length;
   const others = today.all !== undefined ? today.all - (today.overflow ?? 0) - (today.objects ?? 0) : undefined;
   const open = counts ? counts.new + counts.ack : undefined;
 
@@ -22,8 +26,8 @@ export function OverviewKpis({ tanks }: { tanks: TankView[] }) {
         icon={Cctv}
         tone="brand"
         label="Bể đang giám sát"
-        value={<>{online}<span className="text-base text-slate-400">/{tanks.length}</span></>}
-        hint={online === tanks.length ? "Tất cả camera trực tuyến" : `${tanks.length - online} camera mất kết nối`}
+        value={<>{watched}<span className="text-base text-slate-400">/{units.length}</span></>}
+        hint={[offline && `${offline} camera mất kết nối`, silent && `${silent} camera chưa có dữ liệu`].filter(Boolean).join(" · ") || (tanks.length ? "Tất cả camera trực tuyến" : "Chưa có camera nào")}
       />
       <KpiCard
         icon={Siren}
@@ -37,7 +41,7 @@ export function OverviewKpis({ tanks }: { tanks: TankView[] }) {
         tone="warning"
         label="Bọt trung bình"
         value={avgFoam === null ? "—" : `${formatNumber(avgFoam)}%`}
-        hint={overFoam ? `${overFoam} bể vượt ngưỡng` : "Không bể nào vượt ngưỡng"}
+        hint={avgFoam === null ? "Chưa có số liệu" : overFoam ? `${overFoam} bể vượt ngưỡng` : "Không bể nào vượt ngưỡng"}
       />
       <KpiCard
         icon={CalendarClock}

@@ -51,4 +51,8 @@ export function eventSummary(type: string, result: Record<string, unknown>): str
   }
 }
 
+/** The tank an event belongs to, when its camera watches several. */
+export const eventTankId = (result: Record<string, unknown>) =>
+  typeof result.tank_id === "string" ? result.tank_id : undefined;
+
 export const hasEvidence = (type: string) => !type.startsWith("source_");
