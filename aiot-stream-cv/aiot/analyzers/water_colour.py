@@ -1,8 +1,9 @@
 """Water colour: the colour of the water body, made comparable across lighting.
 
-1. Water pixels: inside ``polygon`` (minus ``exclude`` boxes and, when the source also runs foam_coverage,
-   minus this frame's foam mask), keep the darkest ``keep_darkest`` share by lightness. Glare and sky
-   reflections are brighter than the water under them, so they fall out too; the darkest few %
+1. Water pixels: inside ``polygon`` (minus ``exclude`` boxes, the black border a stabilised frame gets when the
+   camera moved, and, when the source also runs foam_coverage, minus this frame's foam mask), keep the darkest
+   ``keep_darkest`` share by lightness. Glare and sky reflections are brighter than the water under them, so
+   they fall out too; the darkest few %
    (``drop_darkest``: deep shadow, sensor noise) are dropped.
 2. Lighting: ``white_ref`` is a region that is neutral grey in reality, e.g. an 18 % grey card screwed to the
    tank wall (best; ``ref_L: 50``) or a patch of bare concrete (only roughly neutral: its own tint is removed
@@ -22,6 +23,7 @@ from typing import Optional, Sequence
 import cv2
 import numpy as np
 
+from ..checks import number
 from ..timeutil import iso
 from . import Analyzer, AnalyzerResult
 
@@ -93,8 +95,10 @@ class WaterColour(Analyzer):
             raise ValueError("water_colour.polygon needs at least 3 points")
         if not 0 <= drop_darkest < keep_darkest <= 1:
             raise ValueError("water_colour: need 0 <= drop_darkest < keep_darkest <= 1")
-        if smooth_tau_s < 0 or (confirm_s is not None and confirm_s < 0):
-            raise ValueError("water_colour: smooth_tau_s and confirm_s must be >= 0")
+        for name, v in (("smooth_tau_s", smooth_tau_s), ("reset_after_s", reset_after_s), ("cooldown_s", cooldown_s),
+                        ("black_L", black_L), ("grey_chroma", grey_chroma), ("yellow_L", yellow_L),
+                        ("confirm_s", 0 if confirm_s is None else confirm_s), ("min_pixels", min_pixels)):
+            number(f"water_colour.{name}", v)
         if not 0 < ref_L <= 100:
             raise ValueError("water_colour.ref_L must be in (0, 100]")
         self.polygon, self.exclude = polygon, list(exclude or [])
@@ -109,11 +113,13 @@ class WaterColour(Analyzer):
         self.sample_step = int(sample_step)  # use every n-th pixel in x and y (n=4: 1/16 of them, ~10x faster)
         self._masks: Optional[tuple] = None
         self.foam_mask: Optional[np.ndarray] = None    # set by the pipeline from foam_coverage (frame size)
+        self.valid_mask: Optional[np.ndarray] = None   # set by the pipeline: False on the stabiliser's black border
         self.lab: Optional[np.ndarray] = None          # smoothed Lab
         self.colour: Optional[str] = None              # named smoothed colour
         self.gains: Optional[np.ndarray] = None
         self.last_water: Optional[np.ndarray] = None   # bool mask of the pixels used (frame size, sampled)
-        self._last_t: Optional[float] = None
+        self._last_t: Optional[float] = None       # last frame that had water
+        self._clock_t: Optional[float] = None      # last frame of any kind
         self._stable: Optional[str] = None             # colour reported as the current state (for events)
         self._candidate: Optional[tuple[str, float]] = None
         self._last_event_t: Optional[float] = None
@@ -148,6 +154,8 @@ class WaterColour(Analyzer):
         water, _ = self.masks(frame.shape)
         if self.foam_mask is not None and self.foam_mask.shape == water.shape:
             water = water & ~self.foam_mask
+        if self.valid_mask is not None and self.valid_mask.shape == water.shape:
+            water = water & self.valid_mask
         gains = self.balance_gains(frame)
         k = self.sample_step
         if k > 1:
@@ -155,11 +163,13 @@ class WaterColour(Analyzer):
             sampled[::k, ::k] = True
             water = water & sampled
         px = frame[water].astype(np.float32)
+        if not len(px) or len(px) < self.min_pixels:
+            return None
         if gains is not None:
             px = linear_to_srgb(srgb_to_linear(px) * gains)
         lab = lab_of_bgr(px)
         L = lab[:, 0]
-        lo, hi = np.quantile(L, [self.drop_darkest, self.keep_darkest]) if len(L) else (0, 0)
+        lo, hi = np.quantile(L, [self.drop_darkest, self.keep_darkest])
         keep = (L >= lo) & (L <= hi)
         if int(keep.sum()) < self.min_pixels:
             return None
@@ -171,10 +181,16 @@ class WaterColour(Analyzer):
 
     # ---- Analyzer interface ------------------------------------------------------------------------------
     def process(self, frame: np.ndarray, t: float) -> AnalyzerResult:
+        if self._clock_t is not None and t < self._clock_t and self._last_event_t is not None:
+            self._last_event_t += t - self._clock_t      # clock set back: keep the elapsed part of the cooldown
+        self._clock_t = t
         m = self.measure(frame)
         if m is None:
+            self._candidate = None
             return AnalyzerResult({"status": "no_water", "updated_at": iso(t)})
-        stale = self.lab is None or self._last_t is None or t - self._last_t > self.reset_after_s
+        stale = self.lab is None or self._last_t is None or not 0 <= t - self._last_t <= self.reset_after_s
+        if stale:
+            self._candidate = None
         if stale or self.smooth_tau_s == 0:
             self.lab = m["lab"]
         else:
