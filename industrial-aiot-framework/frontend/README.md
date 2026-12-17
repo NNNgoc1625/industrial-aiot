@@ -35,7 +35,7 @@ See the [workspace README](../../README.md) and [backend/README.md](../backend/R
 - A camera with no inference result is `waiting`, not zero detections. The client also accepts
   `null` from older CV API versions. Camera connectivity comes from `/health`; AI failures are
   shown separately on the camera card.
-- API status is connected when all four monitoring endpoints have fresh successful responses,
+- API status is connected when all five monitoring endpoints have fresh successful responses,
   partial when only some do, and unavailable when none do. Camera outages do not imply API failure.
 - Requests run as one batch, then wait five seconds before the next batch. Manual refresh cannot
   overlap an active batch. Switching demo/live or unmounting cancels outstanding requests and
@@ -157,12 +157,30 @@ in a disposable output directory and confirm history remains after evidence expi
 ## Features
 
 - **Monitoring**: source health, current observations, session metrics, recent events and event evidence.
+- **Event history**: persisted events, source/type/date filters, pagination, event details, and CSV/JSON export.
+- **Authentication and accounts**: backend sign-in/session refresh; account management is admin-only.
 - **Data validation**: client-side JSON, JSONL/NDJSON, and CSV checks for the current event contract or the project brief's common sensor-record shape; validation report can be downloaded.
-- **Feature organization**: `src/features/monitoring`, `src/features/events`, and `src/features/data-validation`, with shared API types and client in `src/shared/api`.
+- **Feature organization**: `src/features/monitoring`, `src/features/events`, `src/features/auth`, `src/features/users`, and `src/features/data-validation`, with shared API types and client in `src/shared/api`.
 
 Workflow editing, device control, event acknowledgement, and dataset upload are intentionally not presented as working controls: the current backend has no corresponding API. Validation is a local file check, not model-accuracy evaluation or image/video annotation review.
 
 The current API fields and storage behavior are documented in `aiot-stream-cv/docs/data-contract.md` in the sibling CV repository.
+
+## Browser E2E tests
+
+Install the isolated E2E dependencies from this directory and run the Playwright suite:
+
+```powershell
+npm --prefix e2e ci
+npm test
+```
+
+The tests use deterministic API fixtures for UI behavior; they do not prove live backend/CV
+integration. Playwright needs a compatible Chromium browser. Install it from the E2E package
+with `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an
+installed Chrome/Chromium executable before running `npm test`.
+
+For detailed information, refer to [E2E testing guides](./e2e/README.md).
 
 ## Commit messages
 
