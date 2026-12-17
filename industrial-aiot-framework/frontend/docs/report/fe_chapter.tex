@@ -1,0 +1,352 @@
+% ==================================================
+% MEMBER: NGUYEN NGUYEN NGOC
+% RESPONSIBILITY: FRONTEND AND END-TO-END TESTING
+% ==================================================
+
+\chapter{Operator Frontend and End-to-End UI Testing}
+\label{ch:ngoc-frontend}
+
+\noindent\textit{Individual contribution: Nguyen Nguyen Ngoc (2352814).}
+
+\noindent\textit{Code:}
+\begin{itemize}
+    \item \textit{Repository: \texttt{https://github.com/quanpham071204/industrial-aiot.git}. Branch: \texttt{ngoc/wastewater}}  
+    \item \textit{Repository: \texttt{https://github.com/NNNgoc1625/industrial-aiot.git}. Branch: \texttt{feat/frontend-e2e-testing}}
+\end{itemize}
+
+% --------------------------------------------------
+\section{Responsibilities and Scope}
+\label{sec:ngoc-responsibilities}
+
+This individual contribution implements and verifies the React-based operator
+interface for the wastewater monitoring system.
+The responsibility covers the wide-display operator dashboard, authentication
+and role-aware navigation, monitoring presentation, persisted event history,
+local file validation, and browser end-to-end testing.
+Workflow editing, device control, live sensor ingestion, image or video
+annotation, and model-accuracy evaluation are outside the implemented frontend
+scope.
+
+\subsection{Functional responsibilities}
+\label{subsec:ngoc-functional-responsibilities}
+
+The operator interface shall:
+\begin{itemize}
+    \item authenticate through the FastAPI backend and return to sign-in after logout;
+    \item show monitoring information for configured camera sources, analyzer measurements, and current or historical alerts;
+    \item present source and inference failures without replacing them with valid zero values;
+    \item filter and inspect persisted events and export the complete filtered result set;
+    \item validate local CSV, JSON, JSONL, and NDJSON files without uploading file contents;
+    \item restrict account-management navigation and operations to administrators.
+\end{itemize}
+
+\subsection{Non-functional responsibilities}
+\label{subsec:ngoc-nonfunctional-responsibilities}
+
+The frontend shall use explicit loading, empty, partial, stale, error, and demo states.
+Live monitoring is intended for wide desktop displays and receives a five-second polling
+interval.
+That interval describes browser refresh behavior; it is not a guarantee of
+camera, computer-vision, or end-to-end latency. Network or parser failures
+shall remain visible.
+Local validation shall accept only the declared file types, reject files larger
+than 10 MiB and record sets larger than 50,000 rows, and preserve no uploaded
+file after validation.
+The interface shall use accessible labels and roles for important controls and
+dialogs~\cite{wcag22,aria-practices}.
+
+\subsection{Use cases}
+\label{subsec:ngoc-use-cases}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|p{0.123\linewidth}|p{0.165\linewidth}|p{0.15\linewidth}|p{0.45\linewidth}|}
+    \hline
+    ID & Actor & Use case & Acceptance outcome \\
+    \hline
+    UC-FE-01 & Operator & Sign in and out 
+    & - Invalid credentials are shown as an error.\newline
+    - A valid session opens the operator console and logout returns to sign-in. \\\hline
+    UC-FE-02 & Operator & Review\newline monitoring 
+    & - Source health, foam, overflow, foreign-object, water-colour, timestamps
+    , and API/analyzer warnings are readable on the dashboard. \\\hline
+    UC-FE-03 & Operator & Filter event history 
+    & - Source, event type, and local date/time filters update the list and
+    reject an inverted time range. \\\hline
+    UC-FE-04 & Operator & Inspect and export events 
+    & - Event details show available evidence.\newline - The complete filtered
+    result set can be downloaded as CSV or JSON. \\\hline
+    UC-FE-05 & Operator & Validate a local file 
+    & - Valid and invalid CSV, or JSON-family inputs produce totals and row
+    issues.\newline
+    - Supported report output can be downloaded. \\\hline
+    UC-FE-06 & Administrator & Manage\newline accounts 
+    & - Account listing and creation are available only to an administrator.\newline
+    - Password confirmation is validated. \\
+    \hline
+  \end{tabular}
+  \caption{Use cases overview}
+  \label{tab:ngoc-use-cases}
+\end{table}
+
+Table~\ref{tab:ngoc-use-cases} separates frontend user-visible behavior from
+shared computer-vision or backend responsibilities. The detailed system data
+contract remains owned by the relevant CV and backend chapters.
+
+\subsection{Functional requirements}
+\label{subsec:ngoc-functional-requirements}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|p{0.16\linewidth}|p{0.68\linewidth}|}
+    \hline
+    ID & Requirement \\
+    \hline
+    FR-FE-01 
+    & - The system shall establish a session from the authentication backend and
+    show sign-in failures at the login screen. \\\hline
+    FR-FE-02 
+    & - The interface shall hide account administration from non-administrator
+    users and provide account listing and creation only to an administrator. \\\hline
+    FR-FE-03 
+    & - The monitoring page shall display camera health, foam coverage, overflow
+    state, foreign-object state, water colour, timestamps, and source or
+    analyzer errors. \\\hline
+    FR-FE-04 
+    & - The event-history page shall support source, event-type, and date/time
+    filters, reject invalid ranges, provide paging, and show event details. \\\hline
+    FR-FE-05 
+    & - The event-history page shall export the complete applied result set as
+    CSV or JSON. \\\hline
+    FR-FE-06 
+    & - The validation page shall process CSV, JSON, JSONL, and NDJSON locally
+    and return a structured result containing totals, detected profile, issues
+    , columns, and preview rows. \\\hline
+    FR-FE-07 
+    & - The validation page shall offer a JSON download containing the complete
+    issue list. \\
+    \hline
+  \end{tabular}
+  \caption{Functional requirements}
+  \label{tab:ngoc-functional-requirements}
+\end{table}
+
+\subsection{Non-functional requirements}
+\label{subsec:ngoc-nonfunctional-requirements}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|p{0.16\linewidth}|p{0.68\linewidth}|}
+    \hline
+    ID & Requirement \\
+    \hline
+    NFR-FE-01 
+    & - Failed live API requests shall be reported explicitly and shall not be
+    presented as successful demo or valid measurements. \\\hline
+    NFR-FE-02 
+    & - Local file validation shall not upload file contents to the backend. \\\hline
+    NFR-FE-03 
+    & - File validation shall enforce a 10 MiB size limit and a 50,000-record
+    limit. \\\hline
+    NFR-FE-04 
+    & - Important controls and the event-detail dialog shall expose accessible
+    labels, roles, and keyboard behavior. \\\hline
+    NFR-FE-05 
+    & - The wide-display dashboard shall present monitoring, event, and
+    validation information without data loss or clipped essential controls. \\\hline
+    NFR-FE-06 
+    & - Live monitoring refresh shall remain on a five-second poll cycle.\newline 
+    - CV processing, evidence generation, and network delivery shall be
+    measured separately. \\
+    \hline
+  \end{tabular}
+  \caption{Non-functional requirements}
+  \label{tab:ngoc-nonfunctional-requirements}
+\end{table}
+
+% --------------------------------------------------
+\section{User Interface Design}
+
+\subsection{Dashboard Overview}
+The wide-display dashboard uses a dark navigation rail and a light workspace.
+The main content contains a page heading, connection and demo status, system
+metric cards, camera cards, source health, selected-camera details, and a
+recent-event table.
+This layout lets an operator move from overall state to source details and
+then to event evidence.
+
+% Use the demo fixture only when clearly labelled.
+% Do not present it as live operating data.
+Figure~\ref{fig:ngoc-dashboard} should show a representative wide-display
+monitoring view.
+
+\begin{figure}[H]
+  \centering
+  \reportmissinggraphic{figures/ngoc-dashboard.png}
+  \caption{Wide-display wastewater operator monitoring dashboard.}
+  \label{fig:ngoc-dashboard}
+\end{figure}
+
+The explanatory text beside or below the figure shall identify the source cards
+, live/demo connection state, metric cards, selected-camera panel, and
+recent-event filter.
+
+\subsection{Monitoring Components}
+Each selected camera presents source health, processing frames, inference
+latency, reconnect status, and configured tank information.
+Foam coverage is shown only when it is a valid 0--100\% value from the
+`foam_coverage` analyzer measurement; calibration and analyzer-error states
+remain explicit and are not converted to zero.
+
+Foreign-object and overflow detections use localized event labels, while result
+details expose the structured event fields.
+The interface preserves last successful endpoint values during partial API
+failures and marks stale or unavailable data separately.
+
+\subsection{User Interaction}
+The operator selects a camera to open its detail panel, chooses a recent-event
+filter, and opens an event row to view structured result fields and evidence
+states.
+The event-history page uses camera, event type, and local date/time controls.
+Applying a filter resets paging, while exporting operates on the completely
+applied result set rather than only the current page.
+For wide desktop use, the primary controls and tables remain visible in the
+workspace.
+
+\begin{figure}[H]
+  \centering
+  \reportmissinggraphic{figures/ngoc-event-history.png}
+  \caption{Event-history filters, detail dialog, and export controls.}
+  \label{fig:ngoc-event-history}
+\end{figure}
+
+Figure~\ref{fig:ngoc-event-history} should include an applied filter and an
+event-detail dialog or export control.
+No live credentials or private endpoints shall appear in the image.
+
+% --------------------------------------------------
+\section{Frontend Implementation}
+
+\subsection{Component Architecture}
+The application entry is mounted by \texttt{src/main.tsx}, while
+\texttt{src/app/App.tsx} owns the authenticated shell, role-aware navigation
+, demo mode, and active page.
+Monitoring, event history, authentication, account management, and local
+validation are organized as feature folders under \texttt{src/features/}.
+Shared HTTP transport and typed CV data contracts are centralized under
+\texttt{src/shared/api/}.
+
+React state is sufficient for the prototype's local page and form workflows.
+The monitoring hook owns polling, per-endpoint success, failure, freshness, and
+mode cancellation.
+Feature components render loading, empty, partial, stale, and demo states
+explicitly~\cite{react-state}.
+
+\subsection{Backend API Integration}
+The frontend reads \texttt{/health}, \texttt{/observations}, \texttt{/events?limit=100},
+\texttt{/metrics}, and \texttt{/zones} concurrently for monitoring.
+Authentication uses \texttt{/auth/me}, \texttt{/auth/login}, \texttt{/auth/refresh}, and \texttt{/auth/logout}.
+Persisted event history uses \texttt{/events/history}, event detail uses
+\texttt{/events/\{event\_id\}}, and exports use \texttt{/events/export}.
+
+The API client performs runtime shape guards before network payloads enter
+typed UI state.
+An unsuccessful endpoint is retained separately.
+The top-level status is connected only when all five monitored datasets are
+current and successful.
+Event evidence URLs are resolved through the same shared client and may have
+pending, ready, failed, expired, missing, or interrupted states.
+
+\begin{figure}[H]
+  \centering
+  \reportmissinggraphic{figures/ngoc-architecture.png}
+  \caption{Frontend feature structure and integration boundaries.}
+  \label{fig:ngoc-architecture}
+\end{figure}
+
+Figure~\ref{fig:ngoc-architecture} may reuse the team architecture diagram only
+if it is limited to implemented frontend and API boundaries.
+
+% --------------------------------------------------
+\section{End-to-End Testing}
+
+\subsection{Testing Approach}
+The interface is tested with Playwright Chromium against the Vite development
+server.
+Network routes provide deterministic authentication and API fixtures, so tests
+verify user-visible behavior without relying on a live CV stream or external
+backend.
+Testing follows Playwright's practice of isolating browser contexts and
+asserting visible roles and outcomes rather than implementation details~\cite{playwright-best-practices}.
+
+\begin{table}[H]
+  \centering
+  \caption{Frontend end-to-end test coverage.}
+  \label{tab:ngoc-e2e-cases}
+  \begin{tabular}{|p{0.27\linewidth}|p{0.57\linewidth}|}
+    \hline
+    Scenario & Observable behavior verified \\
+    \hline
+    Login and logout 
+    & - Invalid credentials show an alert.\newline 
+    - Successful login opens monitoring.\newline 
+    - Logout returns to sign-in. \\\hline
+    Administrator access 
+    & Account navigation is hidden for operators and available to an
+    administrator.\newline 
+    - Password confirmation mismatch is reported. \\\hline
+    Monitoring warnings 
+    & Camera and analyzer errors remain distinct from valid measurements.\newline 
+    - Demo foam and event values are readable. \\\hline
+    Recent event filters 
+    & Foreign-object and overflow filters produce the matching event rows. \\\hline
+    Event history 
+    & Source/type/date filters, inverted-range warning, detail dialog, and
+    CSV/JSON downloads are exercised. \\\hline
+    Local validation 
+    & Valid and invalid event CSV, sensor NDJSON, duplicate/type issues,
+    unsupported extensions, size limits, and report download are exercised. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Test Cases}
+Representative test cases are:
+\begin{itemize}
+    \item verify the demo foam percentage and latest foam update time;
+    \item filter recent and persisted events to foreign-object and overflow alerts;
+    \item open event details and verify event identity, source, and structured fields;
+    \item verify an invalid credential alert and role-gated account navigation;
+    \item validate a valid event CSV and download the complete JSON report;
+    \item reject unsupported files, oversized files, malformed records, and duplicate identities;
+    \item verify explicit source and analyzer warning states on the wide-display dashboard.
+\end{itemize}
+
+\subsection{Test Execution and Results}
+The setup and exact commands are documented in \texttt{e2e/README.md}.
+The suite was run with Google Chrome through Playwright, one worker, and the
+fixed Vite port \texttt{http://127.0.0.1:4173}.
+In the recorded validation run, all 13 test cases passed.
+These cases exercise wide-desktop fixture-backed UI behavior.
+They do not prove live backend, CV-stream, database, evidence, or end-to-end
+integration.
+Final submission evidence shall include the browser version and run date in the
+experiment record.
+
+% --------------------------------------------------
+\section{Limitations and Future Work}
+The current implementation is a prototype rather than a complete industrial
+operator console.
+Live integration, evidence persistence, browser compatibility, accessibility
+, and real operator workflows require validation against the deployed backend
+and actual camera sources.
+
+Future work shall include:
+\begin{itemize}
+    \item an evidence-based wide-display verification with the deployed backend;
+    \item live sensor ingestion and a dedicated sensor dashboard after the sensor contract exists;
+    \item stronger automated accessibility and keyboard testing;
+    \item page-level acceptance tests for all defined functional requirements;
+    \item workflow and device-control screens only after the backend APIs are implemented;
+    \item removal or revision of demo fixture controls for the production deployment.
+\end{itemize}
