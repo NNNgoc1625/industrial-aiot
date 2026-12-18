@@ -1,0 +1,600 @@
+% Frontend-v2 report contribution, separate from the legacy Vite frontend.
+\chapter{Next.js Operator Frontend}
+\label{ch:ngoc-frontend-v2}
+
+\noindent\textit{Individual contribution: Nguyen Bao Duy (2352182), Nguyen Nguyen Ngoc (2352814).}\\\\
+\textit{Code:}
+\begin{itemize}
+    \item \noindent\textit{Repository: \texttt{https://github.com/ngbaduyy10/industrial-aiot.git}. Branch: \texttt{main}}
+\end{itemize}
+
+\section{Responsibilities and Scope}
+This chapter documents the wide-display AquaGuard interface in
+\texttt{frontend-v2/}.
+It covers authentication, tank monitoring, alerts, event history, system status
+and account screens.\\\\
+The earlier Vite \texttt{frontend/} and its local file-validation screen are
+separate from this implementation.
+CV algorithms, backend persistence and live deployment are outside this frontend
+description.
+
+\subsection{Functional responsibilities}
+The interface provides:
+\begin{itemize}
+    \item sign-in and session handling;
+    \item overview and tank detail;
+    \item alert review and status actions;
+    \item filtered event history and exports;
+    \item service status;
+    \item profile controls; and
+    \item administrator account management.
+\end{itemize}
+
+\subsection{Non-functional responsibilities}
+The frontend uses loading, empty and error states, distinguishes
+unavailable analyzer readings from valid zero values, and uses role-aware
+screens and labeled controls.\\\\
+Accessibility guidance such as WCAG~2.2~\cite{wcag22} informs design but a
+conformance audit has not been performed.
+Desktop screenshots in this chapter do not establish tablet or mobile support.
+
+\subsection{Use cases}
+The system boundary is the browser application.
+Operators and administrators use the common monitoring functions.
+Account management and threshold edits are shown only to administrators.
+The table follows the use-case specification structure in~\cite{thinhnotes-use-case-spec}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{ngoc-use-case-diagram.png}
+  \caption{Use-case diagram for the frontend-v2.}
+  \label{fig:ngoc-use-case-diagram}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-01 -- Sign in and out}}\\
+    \hline
+    Description & Establish or end an authenticated session.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Must have.\\
+    \hline
+    Trigger & Open a protected page or select sign out.\\
+    \hline
+    Preconditions 
+    & - The backend is reachable.\newline 
+    - Sign-in requires valid credentials.\\
+    \hline
+    Postconditions 
+    & - A successful sign-in opens the intended page.\newline
+    - Sign-out clears the local session state.\\\hline
+    Basic flow 
+    & 1. Enter credentials.\newline 
+    2. Submit the form.\newline 
+    3. The server authenticates and the frontend opens the requested page.\newline 
+    4. The user can later sign out.\\
+    \hline
+    Alternative flow 
+    & 1a. The user already has a valid session.
+    The frontend opens the protected page without requesting credentials.\\
+    \hline
+    Exception flow 
+    & 1b. The user's session has expired.
+    The frontend redirects the user to sign in.\newline
+    2a. The credentials are invalid.
+    The frontend remains on the sign-in page and reports the error.\newline
+    3a. The authentication service is unavailable.
+    The frontend reports the failure and does not open the protected page.\\
+    \hline
+    Business rule & Dashboard pages require an authenticated session.\\
+    \hline
+    Related NFR & NFR-FE2-01, NFR-FE2-02.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: sign in and out.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-02 -- Review monitoring dashboard}}\\
+    \hline
+    Description & Inspect the overview, a tank's measurements and its recent activity.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Must have.\\
+    \hline
+    Trigger & Open the overview or select a tank.\\
+    \hline
+    Preconditions 
+    & - A session exists.\newline
+    - Monitoring data is available from the API.\\
+    \hline
+    Postconditions 
+    & The selected source, readings, trend, zones and camera information are
+    displayed when available.\\
+    \hline
+    Basic flow 
+    & 1. Review summary cards.\newline
+    2. Select a tank.\newline
+    3. Inspect readings, trend and events.\newline
+    4. Select a trend interval if needed.\\
+    \hline
+    & 3a. The selected camera contains several tanks.
+    The frontend presents their readings separately by tank.\newline
+    3b. A reading belongs to the camera rather than an individual tank.
+    The frontend presents it as a camera-level measurement.\\
+    \hline
+    Exception flow 
+    & 1a. The monitoring request fails or its data becomes stale.
+    The frontend indicates the failure or stale state instead of presenting it
+    as current.\newline
+    3c. An analyzer reports a non-ready or error state.
+    The frontend shows that state instead of displaying a valid zero reading.\\
+    \hline
+    Business rule & Missing or non-ready analyzer values are not displayed as zero.\\
+    \hline
+    Related NFR & NFR-FE2-02, NFR-FE2-03.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: review monitoring dashboard.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-03 -- Handle alerts}}\\
+    \hline
+    Description & Inspect an alert, its evidence and its handling history.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Must have.\\
+    \hline
+    Trigger & Open the alert inbox or select an alert.\\
+    \hline
+    Preconditions 
+    & - An authenticated session.\newline
+    - An available alerts API.\\
+    \hline
+    Postconditions 
+    & - The selected alert is shown.\newline
+    - A successful action is reflected in the inbox.\\
+    \hline
+    Basic flow 
+    & 1. Filter by status, tank or type.\newline
+    2. Select an alert.\newline
+    3. Inspect details and evidence.\newline
+    4. Add a note or choose an available status action.\\
+    \hline
+    Alternative flow 
+    & 4a. The selected alert is resolved or marked as a false alarm.
+    The user can reopen it.\\
+    \hline
+    & 3a. The alert has no available evidence.
+    The frontend identifies the evidence as unavailable.\newline
+    4b. Updating the status or adding a note fails.
+    The frontend displays the error and does not indicate that the update
+    \\
+    \hline
+    Business rule & Available actions depend on the current alert status.\\
+    \hline
+    Related NFR & NFR-FE2-01, NFR-FE2-02.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: handle alerts.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-04 -- Filter event history}}\\
+    \hline
+    Description & Find historical events using the available filters.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Must have.\\
+    \hline
+    Trigger & Open the event-history page.\\
+    \hline
+    Preconditions 
+    & - A session.\newline
+    - An available history API.\\
+    \hline
+    Postconditions & Matching events, an empty state or an error are shown.\\
+    \hline
+    Basic flow 
+    & 1. Choose tank, event type and time preset.\newline
+    2. Apply filters.\newline
+    3. Browse the matching pages.\\
+    \hline
+    Alternative flow 
+    & 1a. The user clears the filters or leaves them unset.
+    The frontend uses the unfiltered result set.\newline
+    2a. No events match the applied filters.
+    The frontend displays an empty-results state.\\
+    \hline
+    Exception flow 
+    & 2b. Retrieving the filtered events fails.
+    The frontend reports the query error rather than showing an empty
+    successful result.\\
+    \hline
+    Business rule 
+    & Applying filters resets pagination.
+    Draft selections do not change results until applied.\\
+    \hline
+    Related NFR & NFR-FE2-02, NFR-FE2-04.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: filtering event history.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-05 -- Inspect and export events}}\\
+    \hline
+    Description & Inspect a historical event or request an export of event history.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Must have.\\
+    \hline
+    Trigger & Select an event row or an export format on the history page.\\
+    \hline
+    Preconditions 
+    & - An authenticated session exists.\newline
+    - Inspecting an event requires an available event row.\\
+    \hline
+    Postconditions & Event details are displayed or a CSV/JSON export request is made.\\
+    \hline
+    Basic flow 
+    & 1. Select an event row.\newline 
+    2. Inspect its details and evidence state.\newline
+    3. Close the dialog.\newline
+    4. Select CSV or JSON export.\newline
+    5. The frontend requests the complete result set using the applied filters.\\
+    \hline
+    Alternative flow 
+    & 1a. The user selects CSV or JSON without opening an event detail.
+    The frontend requests the export using the applied filters.\\
+    \hline
+    Exception flow 
+    & 2a. Some event details or evidence are unavailable.
+    The frontend identifies them as unavailable rather than inventing data.\newline
+    2b. Loading the selected event details fails.
+    The frontend reports the failure.\newline
+    5a. The export request fails.
+    The frontend reports the failure and does not indicate a successful
+    download.\\
+    \hline
+    Business rule 
+    & Export links use applied filter selections rather than unapplied draft selections.\\
+    \hline
+    Related NFR & NFR-FE2-02, NFR-FE2-04.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: inspecting and exporting events.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-06 -- Review system status}}\\
+    \hline
+    Description & Inspect service health and per-camera processing metrics.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Should have.\\
+    \hline
+    Trigger & Open the system page.\\
+    \hline
+    Preconditions & A session exists.\\
+    \hline
+    Postconditions & Available backend, database, CV and camera status is displayed.\\
+    \hline
+    Basic flow 
+    & 1. Open system status.\newline 
+    2. Review service cards, camera metrics and event counts.\\
+    \hline
+    Alternative flow 
+    & 2a. The user refreshes the system status.
+    The frontend requests and displays the latest available information.\\
+    \hline
+    Exception flow 
+    & 2b. A service is unavailable or its status request fails.
+    The frontend marks that service as unavailable or reports the query
+    failure.\\
+    \hline
+    Business rule 
+    & CV event counters describe the period since the CV service started, not
+    a calendar-day total.\\
+    \hline
+    Related NFR & NFR-FE2-02, NFR-FE2-03.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: system status.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-07 -- Manage personal profile}}\\
+    \hline
+    Description & Review account information and manage the user's password and sessions.\\
+    \hline
+    Actors & Operator, administrator.\\
+    \hline
+    Priority & Should have.\\
+    \hline
+    Trigger & Open the profile page.\\
+    \hline
+    Preconditions & An authenticated session exists.\\
+    \hline
+    Postconditions & Successful account changes or session revocations are reflected in the interface.\\
+    \hline
+    Basic flow 
+    & 1. Review account details.\newline 
+    2. Change password or inspect and revoke sessions.\\
+    \hline
+    Alternative flow 
+    & 1a. The user chooses to sign out without changing profile information.
+    The frontend ends the session.\\
+    \hline
+    & 1a. The user chooses to sign out without changing profile information.
+    The frontend ends the session.\\\hline
+    Exception flow 
+    & 2a. The new password or session operation is invalid, or its request
+    fails.
+    The frontend reports the error and leaves the operation unconfirmed.\\
+    \hline
+    Business rule & Account operations use the current authenticated session.\\
+    \hline
+    Related NFR & NFR-FE2-01, NFR-FE2-02.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: manage personal profile.}
+\end{table}
+
+\begin{table}[H]
+  \centering\small\renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE2-08 -- Manage accounts and thresholds}}\\
+    \hline
+    Description & Administer accounts or edit a tank's alert settings.\\
+    \hline
+    Actors & Administrator.\\
+    \hline
+    Priority & Should have.\\
+    \hline
+    Trigger & Open accounts or a tank's threshold dialog.\\
+    \hline
+    Preconditions & An administrator session exists.\\
+    \hline
+    Postconditions & The UI reflects successful account or threshold updates.\\
+    \hline
+    Basic flow 
+    & 1. Select an account or tank.\newline 
+    2. Enter the required changes.\newline 
+    3. Submit and review the result.\\
+    \hline
+    Alternative flow 
+    & 1a. The administrator searches or filters the account list before
+    selecting an account.\\
+    \hline
+    Exception flow 
+    & 1b. A non-administrator attempts to open the account-management page.
+    The frontend displays an access restriction.\newline
+    3a. The submitted account or threshold values are invalid, or the update
+    request fails.
+    The frontend reports the error and does not indicate that the update
+    succeeded.\\
+    \hline
+    Business rule 
+    & Administrative controls are role-gated in the frontend.
+    The backend must also enforce authorization.\\
+    \hline
+    Related NFR & NFR-FE2-01, NFR-FE2-02, NFR-FE2-04.\\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: manage accounts and thresholds.}
+\end{table}
+
+\subsection{Functional requirements}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|p{0.18\linewidth}|p{0.76\linewidth}|}
+    \hline
+    \textbf{ID} & \textbf{Requirement}\\
+    \hline
+    FR-FE2-01 & Authenticate users and guard dashboard routes.\\
+    \hline
+    FR-FE2-02 & Present camera and tank status, analyzer readings, trends and configured zones.\\
+    \hline
+    FR-FE2-03 & Display alerts, evidence, status actions and notes.\\
+    \hline
+    FR-FE2-04 & Filter and paginate historical events and offer CSV/JSON export.\\
+    \hline
+    FR-FE2-05 & Show backend, database, CV and camera status.\\
+    \hline
+    FR-FE2-06 & Offer profile and session management, and role-gated administration.\\
+    \hline
+  \end{tabular}
+  \caption{Functional requirements.}
+\end{table}
+
+\subsection{Non-functional requirements}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|p{0.18\linewidth}|p{0.76\linewidth}|}
+    \hline
+    \textbf{ID} & \textbf{Requirement}\\
+    \hline
+    NFR-FE2-01 & Use authenticated same-origin requests and role-aware controls.\\
+    \hline
+    NFR-FE2-02 
+    & Show loading, empty and error states without treating unavailable readings
+    as zero.\\
+    \hline
+    NFR-FE2-03 
+    & Refresh health and observations at 3 s, alerts at 5 s, and metrics at 10 s.
+    Polling is not an end-to-end latency guarantee.\\
+    \hline
+    NFR-FE2-04 & Provide labeled controls and usable wide-display navigation.\\
+    \hline
+  \end{tabular}
+  \caption{Non-functional requirements.}
+\end{table}
+
+\section{User Interface Design}
+The following captures show the actual Next.js frontend at a 1920$\times$1080
+desktop viewport (125\% scale, 90\% zoom).\\\\
+Authentication and API responses were intercepted with synthetic fixtures.
+No backend, camera, database, live evidence or genuine credentials were used.
+Names, readings and service states in the images are illustrative, even where
+the interface displays a live indicator.\\\\
+Figure~\ref{fig:ngoc-login} shows the sign-in form before authentication.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth]{ngoc-login.png}
+  \caption{Sign-in screen.}
+  \label{fig:ngoc-login}
+\end{figure}
+
+\noindent Figure~\ref{fig:ngoc-dashboard} presents summary cards, one example tank,
+an open alert and a foam trend. Its blank snapshot area has no camera fixture.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth]{ngoc-dashboard.png}
+  \caption{Overview with synthetic monitoring and alert responses.}
+  \label{fig:ngoc-dashboard}
+\end{figure}
+
+\noindent Figure~\ref{fig:ngoc-tank} shows the selected tank's readings, trend controls,
+events, thresholds, configured zones and camera metrics.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{ngoc-tank.png}
+  \caption{Tank detail with synthetic readings.}
+  \label{fig:ngoc-tank}
+\end{figure}
+
+\noindent Figure~\ref{fig:ngoc-alerts} illustrates the status tabs, selected alert,
+evidence states, timeline and available action buttons.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth]{ngoc-alerts.png}
+  \caption{Alert inbox and detail using a synthetic event.}
+  \label{fig:ngoc-alerts}
+\end{figure}
+
+\noindent Figure~\ref{fig:ngoc-events} shows the event-history filters, export controls
+and paginated result table.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth]{ngoc-events.png}
+  \caption{Event history with a synthetic foreign-object event.}
+  \label{fig:ngoc-events}
+\end{figure}
+
+\noindent Figure~\ref{fig:ngoc-system} shows the service and camera-metrics layout.
+The green statuses and performance numbers come from fixtures, not a running
+backend or CV service.
+\begin{figure}[H]
+  \centering\includegraphics[width=\linewidth]{ngoc-system.png}
+  \caption{System-status page with synthetic service responses.}
+  \label{fig:ngoc-system}
+\end{figure}
+
+\section{Frontend Implementation}
+\subsection{Component architecture}
+Next.js App Router defines routes and layouts~\cite{next-app-router}.
+The dashboard layout checks the current user before rendering the authenticated
+shell.
+Pages compose feature organisms.
+Shared atoms, molecules and templates provide controls and layout.
+The \texttt{lib/api} layer contains endpoint clients and TypeScript contracts,
+\texttt{lib/hooks} manages queries and mutations, and \texttt{lib/domain} holds
+presentation rules.\\\\
+Figure~\ref{fig:ngoc-architecture} separates browser-side presentation from the
+Next.js rewrite and backend services.
+The latter are not implemented by the frontend.
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm, every node/.style={font=\small,align=center},
+    box/.style={draw,rounded corners,text width=8cm,minimum height=0.9cm},
+    flow/.style={-{Latex[length=2mm]},thick}]
+    \node[box] (page) {Next.js routes\newline and authenticated dashboard layout};
+    \node[box,below=of page] (components) {Components: templates, organisms, molecules and atoms};
+    \node[box,below=of components] (hooks) {TanStack Query hooks\newline and domain presentation rules};
+    \node[box,below=of hooks] (api) {Axios client\newline and typed endpoint contracts};
+    \node[box,below=of api] (proxy) {Next.js same-origin \texttt{/api/*} rewrite};
+    \node[box,below=of proxy] (backend) {Backend API\newline and downstream CV/data services};
+    \draw[flow] (page) -- (components);
+    \draw[flow] (components) -- (hooks);
+    \draw[flow] (hooks) -- (api);
+    \draw[flow] (api) -- (proxy);
+    \draw[flow] (proxy) -- (backend);
+  \end{tikzpicture}
+  \caption{Component and API integration boundaries.}
+  \label{fig:ngoc-architecture}
+\end{figure}
+
+\subsection{Backend API integration}
+The browser sends same-origin \texttt{/api/*} requests.
+The Next.js rewrite forwards them to the configured backend~\cite{next-rewrites}.
+The Axios client uses session cookies, adds the CSRF token to non-GET requests
+when present, and attempts a shared token refresh after eligible 401 responses.
+TypeScript interfaces describe expected response shapes.
+They do not by themselves validate network payloads at runtime.
+
+TanStack Query manages request state, caching and periodic refresh~\cite{tanstack-query}.
+Health and observations poll every three seconds, alerts every five seconds and
+metrics every ten seconds.
+The tank view marks data stale after its configured freshness window.
+Individual analyzer status remains separate from detector status.
+
+\section{End-to-End Testing}
+\subsection{Evidence and current status}
+The legacy Vite frontend has a separate fixture-backed Playwright suite with
+13 previously recorded passing cases.
+That suite has not been established as a test suite for \texttt{frontend-v2}.
+Its results must not be reported as \texttt{frontend-v2} results.
+No automated end-to-end pass count or live-integration result is claimed here.
+
+The six screenshots were captured on 18 December 2026 using Google Chrome
+159.0.8154.59, through Playwright 1.66.0, and against a local Next.js development
+server.
+API requests were intercepted with synthetic responses and a mock administrator.
+The login screen used an unauthenticated response.
+Capturing these pages demonstrates their rendered appearance only, not the
+success of login, filters, exports, alert actions, or backend integration.
+The synthetic responses were not an actual behavioral backend and should not be
+treated as test assertions.
+
+\subsection{Recommended verification}
+Future \texttt{frontend-v2} tests should independently exercise authentication and
+session expiry, role-gated controls, analyzer warning and stale states, alert
+transitions, event filters and exports, and profile management.
+A separate integration run with the actual backend, database and CV stream is
+needed to verify evidence delivery and operational workflows.
+
+\section{Limitations and Future Work}
+This chapter describes the current implementation and a desktop fixture-based
+visual capture, not a production acceptance result.\\\\
+Future work will include:
+\begin{itemize}
+    \item testing the \texttt{frontend-v2} interface with real services and camera sources; 
+    \item recording the date, browser version and individual outcomes;
+    \item verifying accessibility and other viewport sizes separately; and
+    \item validating backend authorization and event evidence lifecycle end to end.
+\end{itemize}

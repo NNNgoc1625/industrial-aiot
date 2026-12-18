@@ -1,0 +1,36 @@
+% Standalone preview for the frontend-v2 chapter.
+\documentclass[12pt,a4paper]{report}
+\usepackage[a4paper,top=2.8cm,bottom=2.7cm,left=3.2cm,right=2.5cm,headheight=15pt]{geometry}
+\usepackage[utf8]{vntex}
+\usepackage[vietnamese,english]{babel}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{etoolbox}
+\usepackage[strings]{underscore}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{./}}
+\setlength{\tabcolsep}{5pt}
+\AtBeginEnvironment{tabular}{\small}
+\emergencystretch=3em
+\newcommand{\reportmissinggraphic}[1]{%
+  \fbox{\begin{minipage}[c][34mm][c]{0.82\linewidth}\centering
+  \small Figure asset not bundled:\ \texttt{\detokenize{#1}}\\
+  Add the verified image before final submission.\end{minipage}}}
+
+\begin{document}
+\input{fe2_chapter}
+\bibliographystyle{plain}
+\bibliography{\detokenize{fe2_refs}}
+\end{document}
