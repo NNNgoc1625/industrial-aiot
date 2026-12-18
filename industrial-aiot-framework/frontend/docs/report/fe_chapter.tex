@@ -190,8 +190,7 @@ included only where it determines an observable UI response.
     \hline
     Related NFR 
     & NFR-FE-01, NFR-FE-05, NFR-FE-06: expose failures and stale state, preserve
-    essential wide-display information, and distinguish UI polling from
-    processing latency. \\
+    essential information, and distinguish UI polling from processing latency. \\
     \hline
   \end{tabular}
   \caption{Use-case specification: review monitoring dashboard.}
@@ -247,7 +246,7 @@ included only where it determines an observable UI response.
     \hline
     Related NFR 
     & NFR-FE-01 and NFR-FE-05: expose retrieval failures and keep essential
-    wide-display controls usable. \\
+    controls usable. \\
     \hline
   \end{tabular}
   \caption{Use-case specification: filter event history.}
@@ -467,8 +466,8 @@ included only where it determines an observable UI response.
     & - Important controls and the event-detail dialog shall expose accessible
     labels, roles, and keyboard behavior. \\\hline
     NFR-FE-05 
-    & - The wide-display dashboard shall present monitoring, event, and
-    validation information without data loss or clipped essential controls. \\\hline
+    & - The dashboard shall present monitoring, event, and validation
+    information without data loss or clipped essential controls. \\\hline
     NFR-FE-06 
     & - Live monitoring refresh shall remain on a five-second poll cycle.\newline 
     - CV processing, evidence generation, and network delivery shall be
@@ -699,7 +698,7 @@ Representative test cases are:
     \item verify an invalid credential alert and role-gated account navigation;
     \item validate a valid event CSV and download the complete JSON report;
     \item reject unsupported files, oversized files, malformed records, and duplicate identities; and
-    \item verify explicit source and analyzer warning states on the wide-display dashboard.
+    \item verify explicit source and analyzer warning states on the dashboard.
 \end{itemize}
 
 \subsection{Test Execution and Results}
@@ -818,11 +817,10 @@ The current implementation is a prototype rather than a complete industrial
 operator console.
 Live integration, evidence persistence, browser compatibility, accessibility,
 and real operator workflows require validation against the deployed backend
-and actual camera sources.
-
+and actual camera sources.\\\\
 Future work shall include:
 \begin{itemize}
-    \item an evidence-based wide-display verification with the deployed backend;
+    \item an evidence-based verification with the deployed backend;
     \item live sensor ingestion and a dedicated sensor dashboard after the sensor contract exists;
     \item stronger automated accessibility and keyboard testing;
     \item page-level acceptance tests for all defined functional requirements;

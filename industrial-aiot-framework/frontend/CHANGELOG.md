@@ -95,7 +95,7 @@ for Git commit history.
 ### Report figures and E2E run evidence
 
 - Replaced the dashboard, event-history, and architecture placeholders in `fe_chapter.tex`
-  with real wide-desktop (1440 px) screenshots and a TikZ architecture diagram, and added
+  with real screenshots and a TikZ architecture diagram, and added
   the event-detail and data-validation screenshots under `docs/report/figures/`.
 - Replaced the use-case TikZ block with image `ngoc-use-case-diagram.png`.
 - Recorded the latest Playwright run (13 passed on Chrome 159.0.8154.59, Playwright 1.66.0, with
