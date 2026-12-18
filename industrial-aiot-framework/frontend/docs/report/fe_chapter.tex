@@ -6,12 +6,10 @@
 \chapter{Operator Frontend and End-to-End UI Testing}
 \label{ch:ngoc-frontend}
 
-\noindent\textit{Individual contribution: Nguyen Nguyen Ngoc (2352814).}
-
-\noindent\textit{Code:}
+\noindent\textit{Individual contribution: Nguyen Nguyen Ngoc (2352814).}\\\\
+\textit{Code:}
 \begin{itemize}
-    \item \textit{Repository: \texttt{https://github.com/quanpham071204/industrial-aiot.git}. Branch: \texttt{ngoc/wastewater}}  
-    \item \textit{Repository: \texttt{https://github.com/NNNgoc1625/industrial-aiot.git}. Branch: \texttt{feat/frontend-e2e-testing}}
+    \item \noindent\textit{Repository: \texttt{https://github.com/ngbaduyy10/industrial-aiot.git}. Branch: \texttt{main}}
 \end{itemize}
 
 % --------------------------------------------------
@@ -22,7 +20,7 @@ This individual contribution implements and verifies the React-based operator
 interface for the wastewater monitoring system.
 The responsibility covers the wide-display operator dashboard, authentication
 and role-aware navigation, monitoring presentation, persisted event history,
-local file validation, and browser end-to-end testing.
+local file validation, and browser end-to-end testing.\\\\
 Workflow editing, device control, live sensor ingestion, image or video
 annotation, and model-accuracy evaluation are outside the implemented frontend
 scope.
@@ -36,7 +34,7 @@ The operator interface shall:
     \item show monitoring information for configured camera sources, analyzer measurements, and current or historical alerts;
     \item present source and inference failures without replacing them with valid zero values;
     \item filter and inspect persisted events and export the complete filtered result set;
-    \item validate local CSV, JSON, JSONL, and NDJSON files without uploading file contents;
+    \item validate local CSV, JSON, JSONL, and NDJSON files without uploading file contents; and
     \item restrict account-management navigation and operations to administrators.
 \end{itemize}
 
@@ -44,11 +42,11 @@ The operator interface shall:
 \label{subsec:ngoc-nonfunctional-responsibilities}
 
 The frontend shall use explicit loading, empty, partial, stale, error, and demo states.
-Live monitoring is intended for wide desktop displays and receives a five-second polling
-interval.
-That interval describes browser refresh behavior; it is not a guarantee of
-camera, computer-vision, or end-to-end latency. Network or parser failures
-shall remain visible.
+Live monitoring is intended for desktop displays and receives a five-second polling
+interval.\\\\
+That interval describes browser refresh behavior.
+It is not a guarantee of camera, computer-vision, or end-to-end latency.
+Network or parser failures shall remain visible.
 Local validation shall accept only the declared file types, reject files larger
 than 10 MiB and record sets larger than 50,000 rows, and preserve no uploaded
 file after validation.
@@ -58,40 +56,357 @@ dialogs~\cite{wcag22,aria-practices}.
 \subsection{Use cases}
 \label{subsec:ngoc-use-cases}
 
+The following specifications describe the legacy \texttt{frontend/} interface
+covered by this contribution.
+They do not describe the refactored \texttt{frontend-v2/}.\\\\
+Each specification records its summary, interaction flows, business rules, and
+related non-functional requirements, following the use-case specification
+structure in~\cite{thinhnotes-use-case-spec}.
+The system boundary is the browser frontend: backend and analyzer behavior is
+included only where it determines an observable UI response.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figures/ngoc-use-case-diagram.png}
+  \caption{Use-case diagram for the legacy frontend.}
+  \label{fig:ngoc-use-case-diagram}
+\end{figure}
+
 \begin{table}[H]
   \centering
-  \begin{tabular}{|p{0.123\linewidth}|p{0.165\linewidth}|p{0.15\linewidth}|p{0.45\linewidth}|}
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
     \hline
-    ID & Actor & Use case & Acceptance outcome \\
+    \multicolumn{2}{|c|}{\textbf{UC-FE-01 -- Sign in and out}} \\
     \hline
-    UC-FE-01 & Operator & Sign in and out 
-    & - Invalid credentials are shown as an error.\newline
-    - A valid session opens the operator console and logout returns to sign-in. \\\hline
-    UC-FE-02 & Operator & Review\newline monitoring 
-    & - Source health, foam, overflow, foreign-object, water-colour, timestamps
-    , and API/analyzer warnings are readable on the dashboard. \\\hline
-    UC-FE-03 & Operator & Filter event history 
-    & - Source, event type, and local date/time filters update the list and
-    reject an inverted time range. \\\hline
-    UC-FE-04 & Operator & Inspect and export events 
-    & - Event details show available evidence.\newline - The complete filtered
-    result set can be downloaded as CSV or JSON. \\\hline
-    UC-FE-05 & Operator & Validate a local file 
-    & - Valid and invalid CSV, or JSON-family inputs produce totals and row
-    issues.\newline
-    - Supported report output can be downloaded. \\\hline
-    UC-FE-06 & Administrator & Manage\newline accounts 
-    & - Account listing and creation are available only to an administrator.\newline
-    - Password confirmation is validated. \\
+    Description 
+    & As an operator, I want to sign in to and out of the frontend so that
+    access to the console follows my account session. \\
+    \hline
+    Actor(s) 
+    & Operator, administrator (operator role). \\
+    \hline
+    Priority 
+    & Must have. \\
+    \hline
+    Trigger 
+    & The user opens the frontend to sign in, or selects logout while signed in. \\
+    \hline
+    Pre-condition(s) 
+    & - The user has an account.\newline 
+    - Sign-in requires the authentication service to be reachable.\newline 
+    - Logout requires an active session. \\
+    \hline
+    Post-condition(s) 
+    & - Successful sign-in opens the authenticated console.\newline 
+    - Logout ends the session and returns the user to sign-in. \\
+    \hline
+    Basic flow 
+    & 1. The user opens the sign-in page.\newline
+    2. The user enters credentials and submits the form.\newline
+    3. The frontend sends the credentials to the authentication service.\newline
+    4. On success, the frontend opens the monitoring console.\newline
+    5. The user selects logout.
+    The frontend ends the session and shows sign-in. \\
+    \hline
+    Alternative flow 
+    & 1a. A valid existing session is restored.
+    The frontend opens the console without asking the user to sign in again. \\
+    \hline
+    Exception flow 
+    & 2a. Required credentials are missing or invalid.
+    The frontend keeps the user on sign-in and shows an error.\newline
+    3a. Authentication fails or is unavailable.
+    The frontend reports the failure and does not open the authenticated console. \\
+    \hline
+    Business rule 
+    & Only a successfully authenticated session grants access to protected
+    frontend pages. \\
+    \hline
+    Related NFR 
+    & NFR-FE-01: authentication and API failures must be explicit, not treated
+    as successful demo data. \\
     \hline
   \end{tabular}
-  \caption{Use cases overview}
-  \label{tab:ngoc-use-cases}
+  \caption{Use-case specification: sign in and out.}
+  \label{tab:ngoc-use-case-login}
 \end{table}
 
-Table~\ref{tab:ngoc-use-cases} separates frontend user-visible behavior from
-shared computer-vision or backend responsibilities. The detailed system data
-contract remains owned by the relevant CV and backend chapters.
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE-02 -- Review monitoring dashboard}} \\
+    \hline
+    Description 
+    & As an operator, I want to review current source and analyzer status so
+    that I can identify tank conditions and visible system warnings. \\
+    \hline
+    Actor(s) 
+    & Operator, administrator (operator role). \\
+    \hline
+    Priority 
+    & Must have. \\
+    \hline
+    Trigger 
+    & The user opens Monitoring or a scheduled monitoring refresh begins. \\
+    \hline
+    Pre-condition(s) 
+    & - The user is authenticated.\newline 
+    - For live readings, the monitoring API and configured sources provide data. \\
+    \hline
+    Post-condition(s) 
+    & The dashboard presents available source health, analyzer readings,
+    timestamps, and any loading, stale, demo, or error state. \\
+    \hline
+    Basic flow 
+    & 1. The user opens Monitoring.\newline
+    2. The frontend requests health, observation, event, metric, and zone data.\newline
+    3. The dashboard presents available camera/source status and analyzer
+    readings, including foam, overflow, foreign-object, and water-colour
+    information when supplied.\newline
+    4. The frontend refreshes live monitoring on its configured five-second
+    polling cycle. \\
+    \hline
+    Alternative flow 
+    & 2a. One or more requests fail.
+    The frontend retains available successful data and identifies the failed or
+    stale portions.\newline
+    2b. Demo mode is active.
+    The frontend labels the displayed fixture data as demo data. \\
+    \hline
+    Exception flow 
+    & 2c. All live requests fail or the session expires.
+    The frontend shows the failure or returns the user to sign-in rather than
+    presenting unavailable live measurements as valid values. \\
+    \hline
+    Business rule 
+    & Foam coverage is shown only as a valid analyzer value.
+    An unconfigured overflow analyzer is not represented as a clear/no-overflow
+    result. \\
+    \hline
+    Related NFR 
+    & NFR-FE-01, NFR-FE-05, NFR-FE-06: expose failures and stale state, preserve
+    essential wide-display information, and distinguish UI polling from
+    processing latency. \\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: review monitoring dashboard.}
+  \label{tab:ngoc-use-case-monitoring}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE-03 -- Filter event history}} \\
+    \hline
+    Description & As an operator, I want to filter recorded events so that I can find events for a source, event type, and time period. \\
+    \hline
+    Actor(s) & Operator, administrator (operator role). \\
+    \hline
+    Priority & Must have. \\
+    \hline
+    Trigger & The user opens Event History or changes and applies a filter. \\
+    \hline
+    Pre-condition(s) 
+    & - The user is authenticated.\newline
+    - The event-history page is available, but event data may be empty or
+    unavailable. \\
+    \hline
+    Post-condition(s) 
+    & The page displays the result set matching the applied filters, its paging state, or an explicit empty/error state. \\
+    \hline
+    Basic flow 
+    & 1. The user opens Event History.\newline
+    2. The frontend displays available event records and filter controls.\newline
+    3. The user selects a source, event type, and/or local date/time range.\newline
+    4. The user applies the filters.\newline
+    5. The frontend updates the results and resets paging for the new selection. \\
+    \hline
+    Alternative flow 
+    & 3a. The user leaves filters unset or clears them.
+    The frontend shows the unfiltered result set.\newline
+    4a. No records match.
+    The frontend shows an empty-results state. \\
+    \hline
+    Exception flow 
+    & 3b. The start of the selected date/time range is later than its end.
+    The frontend rejects the range and displays a warning.\newline
+    4b. Event retrieval fails.
+    The frontend reports the error instead of presenting it as an empty successful result. \\
+    \hline
+    Business rule 
+    & Date/time filters use the user's local date/time controls.
+    An inverted range is invalid. \\
+    \hline
+    Related NFR 
+    & NFR-FE-01 and NFR-FE-05: expose retrieval failures and keep essential
+    wide-display controls usable. \\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: filter event history.}
+  \label{tab:ngoc-use-case-filter-events}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE-04 -- Inspect and export events}} \\
+    \hline
+    Description & As an operator, I want to inspect an event and export filtered results so that I can review its available details and retain the matching records. \\
+    \hline
+    Actor(s) & Operator, administrator (operator role). \\
+    \hline
+    Priority & Must have. \\
+    \hline
+    Trigger & The user opens an event detail, or selects CSV/JSON export from Event History. \\
+    \hline
+    Pre-condition(s) & The user is authenticated and has opened Event History. Export requires an applied or default result set. \\
+    \hline
+    Post-condition(s) & Available event details are displayed, or the requested filtered result set is downloaded in the selected format. \\
+    \hline
+    Basic flow & 1. The user selects an event row.\newline
+    2. The frontend opens the detail dialog and displays available event fields and evidence state.\newline
+    3. The user selects CSV or JSON export.\newline
+    4. The frontend downloads the complete result set matching the applied filters. \\
+    \hline
+    Alternative flow 
+    & 1a. The user exports directly from the results without opening a detail dialog.
+    The selected format is downloaded. \\
+    \hline
+    Exception flow 
+    & 2a. Some event details or evidence are unavailable.
+    The frontend shows their unavailable state without inventing evidence.\newline
+    4a. Event retrieval or export fails.
+    The frontend reports the failure and does not indicate a successful download. \\
+    \hline
+    Business rule 
+    & Export contains all records matching the applied filters, not only the current page. \\
+    \hline
+    Related NFR 
+    & NFR-FE-01 and NFR-FE-04: report API failures and expose accessible event-detail controls. \\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: inspect and export events.}
+  \label{tab:ngoc-use-case-export-events}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE-05 -- Validate a local file}} \\
+    \hline
+    Description & As an operator, I want to validate a supported data file in the browser so that I can review its profile, totals, and row-level issues without uploading the file contents. \\
+    \hline
+    Actor(s) & Operator, administrator (operator role). \\
+    \hline
+    Priority & Must have. \\
+    \hline
+    Trigger & The user selects a file on the data-validation page. \\
+    \hline
+    Pre-condition(s) & The user is authenticated and a local file is available for selection. \\
+    \hline
+    Post-condition(s) 
+    & The frontend displays validation totals, detected profile, columns, preview
+    rows, and issues. A supported report can be downloaded. \\
+    \hline
+    Basic flow 
+    & 1. The user selects a CSV, JSON, JSONL, or NDJSON file.\newline
+    2. The frontend reads and validates the file locally.\newline
+    3. The frontend displays the result summary, row issues, and preview.\newline
+    4. The user downloads the supported validation report, if needed. \\
+    \hline
+    Alternative flow 
+    & 2a. The file is readable but contains invalid rows.
+    The frontend presents the row issues and totals rather than treating validation as a successful clean result.\newline
+    3a. The user chooses not to download a report.
+    Validation results remain available on the page. \\
+    \hline
+    Exception flow 
+    & 1a. The extension is unsupported, the file is larger than 10 MiB, or the
+    record count exceeds 50,000.
+    The frontend rejects the file and explains the limit.\newline
+    2b. The contents cannot be parsed.
+    The frontend reports a validation error. \\
+    \hline
+    Business rule 
+    & - File contents are processed in the browser and are not uploaded to the backend.\newline 
+    - The supported formats and size/record limits are enforced. \\
+    \hline
+    Related NFR 
+    & NFR-FE-02 and NFR-FE-03: keep file contents local and enforce the declared limits. \\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: validate a local file.}
+  \label{tab:ngoc-use-case-file-validation}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{|p{0.20\linewidth}|p{0.74\linewidth}|}
+    \hline
+    \multicolumn{2}{|c|}{\textbf{UC-FE-06 -- Manage accounts}} \\
+    \hline
+    Description 
+    & As an administrator, I want to view and create accounts so that authorized
+    users can access the operator console. \\
+    \hline
+    Actor(s) & Administrator. \\
+    \hline
+    Priority & Should have. \\
+    \hline
+    Trigger & The administrator opens account management or submits a new account form. \\
+    \hline
+    Pre-condition(s) 
+    & - The user is authenticated with the administrator role.\newline
+    - The account-management service is available. \\
+    \hline
+    Post-condition(s) 
+    & The account list is displayed, or the submitted account is created and
+    appears in the list. \\
+    \hline
+    Basic flow 
+    & 1. The administrator opens account management.\newline
+    2. The frontend requests and displays the account list.\newline
+    3. The administrator opens the create-account form and enters the account
+    details and password confirmation.\newline
+    4. The administrator submits the form.\newline
+    5. On success, the frontend updates the list and confirms the result. \\
+    \hline
+    Alternative flow 
+    & 3a. The administrator cancels account creation.
+    No account is submitted. \\
+    \hline
+    Exception flow 
+    & 3b. Required fields are missing or password confirmation does not match.
+    The frontend displays validation feedback and does not submit the form as valid.\newline
+    2a. The account service rejects the request or is unavailable.
+    The frontend reports the failure. \\
+    \hline
+    Business rule 
+    & Only administrators can navigate to and perform account-management operations. \\
+    \hline
+    Related NFR 
+    & NFR-FE-01 and NFR-FE-04: expose account API errors and provide accessible form controls. \\
+    \hline
+  \end{tabular}
+  \caption{Use-case specification: manage accounts.}
+  \label{tab:ngoc-use-case-accounts}
+\end{table}
 
 \subsection{Functional requirements}
 \label{subsec:ngoc-functional-requirements}
@@ -100,7 +415,7 @@ contract remains owned by the relevant CV and backend chapters.
   \centering
   \begin{tabular}{|p{0.16\linewidth}|p{0.68\linewidth}|}
     \hline
-    ID & Requirement \\
+    \textbf{ID} & \textbf{Requirement} \\
     \hline
     FR-FE-01 
     & - The system shall establish a session from the authentication backend and
@@ -138,7 +453,7 @@ contract remains owned by the relevant CV and backend chapters.
   \centering
   \begin{tabular}{|p{0.16\linewidth}|p{0.68\linewidth}|}
     \hline
-    ID & Requirement \\
+    \textbf{ID} & \textbf{Requirement} \\
     \hline
     NFR-FE-01 
     & - Failed live API requests shall be reported explicitly and shall not be
@@ -171,58 +486,90 @@ contract remains owned by the relevant CV and backend chapters.
 The wide-display dashboard uses a dark navigation rail and a light workspace.
 The main content contains a page heading, connection and demo status, system
 metric cards, camera cards, source health, selected-camera details, and a
-recent-event table.
+recent-event table.\\\\
 This layout lets an operator move from overall state to source details and
 then to event evidence.
 
-% Use the demo fixture only when clearly labelled.
-% Do not present it as live operating data.
-Figure~\ref{fig:ngoc-dashboard} should show a representative wide-display
-monitoring view.
-
 \begin{figure}[H]
   \centering
-  \reportmissinggraphic{figures/ngoc-dashboard.png}
-  \caption{Wide-display wastewater operator monitoring dashboard.}
+  \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/ngoc-dashboard-1.png}
+  \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/ngoc-dashboard-2.png}
+  \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figures/ngoc-dashboard-3.png}
+  \caption{Monitoring dashboard of the legacy frontend at a 1920$\times$1080 wide
+  desktop viewport (125\% scale, 90\% zoom), captured with the demo-data toggle enabled.}
   \label{fig:ngoc-dashboard}
 \end{figure}
 
-The explanatory text beside or below the figure shall identify the source cards
-, live/demo connection state, metric cards, selected-camera panel, and
-recent-event filter.
+\noindent Figure~\ref{fig:ngoc-dashboard} shows the dashboard with fixture data, as the
+``demo mode'' banner and the \texttt{DEMO} badge indicate on the top right.
+The values are not live operating data.
+From top to bottom, it contains the four summary cards, the two camera cards
+(\texttt{cam01} monitoring and \texttt{cam02} reconnecting) with the source
+health panel, the selected-camera detail with tracked objects and the
+configured zone, the per-tank foam and water-colour cards, and the recent-event
+table.
 
 \subsection{Monitoring Components}
 Each selected camera presents source health, processing frames, inference
-latency, reconnect status, and configured tank information.
+latency, reconnect status, and configured tank information.\\\\
 Foam coverage is shown only when it is a valid 0--100\% value from the
-`foam_coverage` analyzer measurement; calibration and analyzer-error states
-remain explicit and are not converted to zero.
-
+`foam_coverage` analyzer measurement.
+Calibration and analyzer-error states remain explicit and are not converted
+to zero.
 Foreign-object and overflow detections use localized event labels, while result
-details expose the structured event fields.
+details show the structured event fields.
 The interface preserves last successful endpoint values during partial API
 failures and marks stale or unavailable data separately.
 
 \subsection{User Interaction}
 The operator selects a camera to open its detail panel, chooses a recent-event
 filter, and opens an event row to view structured result fields and evidence
-states.
+states.\\\\
 The event-history page uses camera, event type, and local date/time controls.
 Applying a filter resets paging, while exporting operates on the completely
 applied result set rather than only the current page.
-For wide desktop use, the primary controls and tables remain visible in the
+For desktop, the primary controls and tables remain visible in the
 workspace.
 
 \begin{figure}[H]
   \centering
-  \reportmissinggraphic{figures/ngoc-event-history.png}
-  \caption{Event-history filters, detail dialog, and export controls.}
+  \includegraphics[width=\linewidth]{figures/ngoc-event-history.png}
+  \caption{Event-history page after applying the camera \texttt{cam01} and
+  \texttt{foreign-object} filters.}
   \label{fig:ngoc-event-history}
 \end{figure}
 
-Figure~\ref{fig:ngoc-event-history} should include an applied filter and an
-event-detail dialog or export control.
-No live credentials or private endpoints shall appear in the image.
+\noindent Figure~\ref{fig:ngoc-event-history} shows the camera, event-type, and date
+range controls, the filtered result with a single foreign-object event, and the
+CSV and JSON export buttons.
+Selecting the detail link of the row opens the dialog in
+Figure~\ref{fig:ngoc-event-detail}, which lists the event identity, source,
+zone, tank, tracked-object fields, evidence placeholders, and the structured
+processing result.
+The demo fixture has no evidence media, so both evidence panels report that no
+evidence exists for the event.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ngoc-event-detail.png}
+  \caption{Event-detail dialog.}
+  \label{fig:ngoc-event-detail}
+\end{figure}
+
+\noindent The data-validation page in Figure~\ref{fig:ngoc-validation} runs entirely in
+the browser.
+For an uploaded event CSV containing an unknown event type and a duplicate
+identity, it shows the record summary, the detected columns, and one row per
+issue with its line, field, and description, together with the report export
+button.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ngoc-validation.png}
+  \caption{Local validation of an invalid event CSV, listing the unknown event
+  type and the duplicate record identity.}
+  \label{fig:ngoc-validation}
+\end{figure}
 
 % --------------------------------------------------
 \section{Frontend Implementation}
@@ -234,8 +581,7 @@ The application entry is mounted by \texttt{src/main.tsx}, while
 Monitoring, event history, authentication, account management, and local
 validation are organized as feature folders under \texttt{src/features/}.
 Shared HTTP transport and typed CV data contracts are centralized under
-\texttt{src/shared/api/}.
-
+\texttt{src/shared/api/}.\\\\
 React state is sufficient for the prototype's local page and form workflows.
 The monitoring hook owns polling, per-endpoint success, failure, freshness, and
 mode cancellation.
@@ -247,8 +593,7 @@ The frontend reads \texttt{/health}, \texttt{/observations}, \texttt{/events?lim
 \texttt{/metrics}, and \texttt{/zones} concurrently for monitoring.
 Authentication uses \texttt{/auth/me}, \texttt{/auth/login}, \texttt{/auth/refresh}, and \texttt{/auth/logout}.
 Persisted event history uses \texttt{/events/history}, event detail uses
-\texttt{/events/\{event\_id\}}, and exports use \texttt{/events/export}.
-
+\texttt{/events/\{event\_id\}}, and exports use \texttt{/events/export}.\\\\
 The API client performs runtime shape guards before network payloads enter
 typed UI state.
 An unsuccessful endpoint is retained separately.
@@ -259,13 +604,43 @@ pending, ready, failed, expired, missing, or interrupted states.
 
 \begin{figure}[H]
   \centering
-  \reportmissinggraphic{figures/ngoc-architecture.png}
-  \caption{Frontend feature structure and integration boundaries.}
+  \resizebox{\linewidth}{!}{\begin{tikzpicture}[
+    x=1cm,y=1cm,
+    every node/.style={font=\small,align=center},
+    box/.style={draw,rounded corners=2pt,minimum height=0.8cm,text width=2cm,inner sep=3pt},
+    flow/.style={-{Latex[length=2.2mm]},thick}
+  ]
+    \node[box,text width=3.75cm] (app) at (5.8,6.0) {\texttt{app/App.tsx}\\shell, roles, demo mode};
+
+    \node[box] (auth) at (0.8,3.9) {\texttt{auth}\\login, session};
+    \node[box] (mon) at (3.3,3.9) {\texttt{monitoring}\\polling, status};
+    \node[box] (ev) at (5.8,3.9) {\texttt{events}\\filters, history};
+    \node[box] (val) at (8.3,3.9) {\texttt{data-}\\\texttt{validation}\\local checks};
+    \node[box] (usr) at (10.8,3.9) {\texttt{users}\\accounts};
+
+    \node[box,text width=11.4cm] (api) at (5.8,1.8)
+      {\texttt{shared/api}: HTTP client, response shape guards, typed contracts};
+
+    \node[box,text width=11.4cm] (be) at (5.8,0)
+      {Backend API: \texttt{/auth/*}, \texttt{/health}, \texttt{/observations},
+      \texttt{/events*}, \texttt{/metrics}, \texttt{/zones}};
+
+    \foreach \n in {auth,mon,ev,val,usr} {\draw[flow] (app.south) -- (\n.north);}
+    \foreach \n in {auth,mon,ev,usr} {\draw[flow] (\n.south) -- (\n.south |- api.north);}
+    \draw[flow] (api) -- (be);
+
+    \draw[dashed] (-0.6,1.0) rectangle (12.2,6.9);
+    \node[anchor=north west,font=\footnotesize] at (-0.6,6.9) {Browser: legacy \texttt{frontend/}};
+  \end{tikzpicture}}
+  \caption{Feature structure of the legacy frontend and its integration boundary.}
   \label{fig:ngoc-architecture}
 \end{figure}
 
-Figure~\ref{fig:ngoc-architecture} may reuse the team architecture diagram only
-if it is limited to implemented frontend and API boundaries.
+\noindent Figure~\ref{fig:ngoc-architecture} shows that the application shell selects
+one feature page at a time, while authentication, monitoring, event history,
+and account management reach the backend only through \texttt{shared/api}.
+The validation feature is the exception: it reads the selected file in the
+browser and sends nothing back to the server.
 
 % --------------------------------------------------
 \section{End-to-End Testing}
@@ -281,8 +656,6 @@ asserting visible roles and outcomes rather than implementation details~\cite{pl
 
 \begin{table}[H]
   \centering
-  \caption{Frontend end-to-end test coverage.}
-  \label{tab:ngoc-e2e-cases}
   \begin{tabular}{|p{0.27\linewidth}|p{0.57\linewidth}|}
     \hline
     Scenario & Observable behavior verified \\
@@ -290,24 +663,31 @@ asserting visible roles and outcomes rather than implementation details~\cite{pl
     Login and logout 
     & - Invalid credentials show an alert.\newline 
     - Successful login opens monitoring.\newline 
-    - Logout returns to sign-in. \\\hline
+    - Logout returns to sign-in. \\
+    \hline
     Administrator access 
-    & Account navigation is hidden for operators and available to an
+    & - Account navigation is hidden for operators and available to an
     administrator.\newline 
-    - Password confirmation mismatch is reported. \\\hline
+    - Password confirmation mismatch is reported. \\
+    \hline
     Monitoring warnings 
-    & Camera and analyzer errors remain distinct from valid measurements.\newline 
-    - Demo foam and event values are readable. \\\hline
+    & - Camera and analyzer errors remain distinct from valid measurements.\newline 
+    - Demo foam and event values are readable. \\
+    \hline
     Recent event filters 
-    & Foreign-object and overflow filters produce the matching event rows. \\\hline
+    & - Foreign-object and overflow filters produce the matching event rows. \\
+    \hline
     Event history 
-    & Source/type/date filters, inverted-range warning, detail dialog, and
-    CSV/JSON downloads are exercised. \\\hline
+    & - Source/type/date filters, inverted-range warning, detail dialog, and
+    CSV/JSON downloads are exercised. \\
+    \hline
     Local validation 
-    & Valid and invalid event CSV, sensor NDJSON, duplicate/type issues,
+    & - Valid and invalid event CSV, sensor NDJSON, duplicate/type issues,
     unsupported extensions, size limits, and report download are exercised. \\
     \hline
   \end{tabular}
+  \caption{Frontend end-to-end test coverage.}
+  \label{tab:ngoc-e2e-cases}
 \end{table}
 
 \subsection{Test Cases}
@@ -318,27 +698,126 @@ Representative test cases are:
     \item open event details and verify event identity, source, and structured fields;
     \item verify an invalid credential alert and role-gated account navigation;
     \item validate a valid event CSV and download the complete JSON report;
-    \item reject unsupported files, oversized files, malformed records, and duplicate identities;
+    \item reject unsupported files, oversized files, malformed records, and duplicate identities; and
     \item verify explicit source and analyzer warning states on the wide-display dashboard.
 \end{itemize}
 
 \subsection{Test Execution and Results}
 The setup and exact commands are documented in \texttt{e2e/README.md}.
 The suite was run with Google Chrome through Playwright, one worker, and the
-fixed Vite port \texttt{http://127.0.0.1:4173}.
-In the recorded validation run, all 13 test cases passed.
-These cases exercise wide-desktop fixture-backed UI behavior.
+fixed Vite port \texttt{http://127.0.0.1:4173}.\\\\
+The latest recorded run is summarized in Table~\ref{tab:ngoc-e2e-run}.
+All 13 test cases passed on the legacy \texttt{frontend/} with fixture data
+(mocked authentication and API responses), and no live backend, camera, or
+database was used.
+The suite has not yet been ported to \texttt{frontend-v2/}, so these results
+describe the legacy web interface only.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|p{0.15\linewidth}|p{0.45\linewidth}|}
+    \hline
+    \textbf{Item} & \textbf{Value} \\
+    \hline
+    Run date 
+    & 18 December 2026, 14:16 (UTC+7) \\
+    \hline
+    Browser 
+    & Google Chrome 159.0.8154.59, desktop context, 1280$\times$720 viewport \\
+    \hline
+    Test runner 
+    & Playwright 1.66.0 (\texttt{@playwright/test}), one worker \\
+    \hline
+    Runtime 
+    & Node.js v25.9.0 on Windows \\
+    \hline
+    Target 
+    & Vite development server, \texttt{http://127.0.0.1:4173} \\
+    \hline
+    Data 
+    & Mocked authentication and API responses.
+    Demo monitoring fixtures are used. \\
+    \hline
+    Result 
+    & 13 passed, 0 failed, 0 skipped, 0 flaky, in a total of 1.2 minutes \\
+    \hline
+  \end{tabular}
+  \caption{Environment and outcome of the latest Playwright run.}
+  \label{tab:ngoc-e2e-run}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|p{0.04\linewidth}|p{0.22\linewidth}|p{0.50\linewidth}|p{0.07\linewidth}|}
+    \hline
+    \textbf{\#} & \textbf{Specification} & \textbf{Test case} & \textbf{Time} \\
+    \hline
+    1 & account-access 
+    & Account management is shown only to administrators and password confirmation
+    is validated & 2.7 s \\
+    \hline
+    2 & data-validation 
+    & Valid event CSV is accepted and its JSON report is downloaded & 2.1 s \\
+    \hline
+    3 & data-validation 
+    & Invalid rows are reported.
+    Unsupported and oversized files are rejected & 2.3 s \\
+    \hline
+    4 & data-validation 
+    & File above the 50,000-record limit is rejected & 1.8 s \\
+    \hline
+    5 & data-validation 
+    & File above the 10 MiB limit is rejected & 5.5 s \\
+    \hline
+    6 & data-validation 
+    & Sensor NDJSON is validated and duplicate identities are reported & 2.6 s \\
+    \hline
+    7 & event-filters 
+    & Event history is filtered by camera and type.
+    An inverted time range is rejected & 2.4 s \\
+    \hline
+    8 & event-history 
+    & Event details open and the filtered history exports as CSV and JSON & 2.5 s \\
+    \hline
+    9 & foam-coverage 
+    & Foam coverage percentage and its latest update time are shown & 2.2 s \\
+    \hline
+    10 & foreign-object 
+    & Recent events are filtered to foreign-object alerts & 1.8 s \\
+    \hline
+    11 & login & Credential errors are shown.
+    Operator logs in and out & 1.8 s \\
+    \hline
+    12 & monitoring-warnings 
+    & Source and analyzer warnings do not mask the sample measurements & 2.0 s \\
+    \hline
+    13 & overflow 
+    & Recent events are filtered to overflow alerts & 1.8 s \\
+    \hline
+  \end{tabular}
+  \caption{Result of each test case in the latest run. Every case passed.}
+  \label{tab:ngoc-e2e-results}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ngoc-e2e-testing.png}
+  \caption{Local end-to-end testing of the industrial AIoT framework.}
+  \label{fig:ngoc-validation}
+\end{figure}
+
+\noindent These cases exercise fixture-backed UI behavior.
 They do not prove live backend, CV-stream, database, evidence, or end-to-end
 integration.
-Final submission evidence shall include the browser version and run date in the
-experiment record.
 
 % --------------------------------------------------
 \section{Limitations and Future Work}
 The current implementation is a prototype rather than a complete industrial
 operator console.
-Live integration, evidence persistence, browser compatibility, accessibility
-, and real operator workflows require validation against the deployed backend
+Live integration, evidence persistence, browser compatibility, accessibility,
+and real operator workflows require validation against the deployed backend
 and actual camera sources.
 
 Future work shall include:
@@ -347,6 +826,6 @@ Future work shall include:
     \item live sensor ingestion and a dedicated sensor dashboard after the sensor contract exists;
     \item stronger automated accessibility and keyboard testing;
     \item page-level acceptance tests for all defined functional requirements;
-    \item workflow and device-control screens only after the backend APIs are implemented;
+    \item workflow and device-control screens only after the backend APIs are implemented; and
     \item removal or revision of demo fixture controls for the production deployment.
 \end{itemize}

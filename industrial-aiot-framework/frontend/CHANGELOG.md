@@ -68,3 +68,37 @@ for Git commit history.
 - Displayed each tank's analyzer readings independently and omitted overflow status when that tank has no overflow analyzer.
 - Added `water_colour_change` event labels, summaries, details, alert filtering, and validation support.
 - Grouped source lifecycle event filters separately from analyzer alerts and updated demo fixtures and contract documentation.
+
+## 0.1.0-dev.8 - 2026-12-17
+
+### Playwright end-to-end testing
+
+- Added an isolated Playwright E2E package for authentication, role-gated account access,
+  monitoring warnings, foam readings, foreign-object and overflow filters, event-history
+  details/filters/CSV and JSON exports, and browser-local file validation.
+- Added separate cases for sensor NDJSON validation, the 50,000-record limit, and the
+  10 MiB file-size limit.
+- Added `frontend/e2e/README.md` with prerequisites, browser setup, serial test commands,
+  fixture behavior, and the wide-display testing boundary.
+- Verified all 13 wide-display Chromium test cases against the Vite development server.
+
+### Frontend report chapter
+
+- Added Ngọc's frontend report source as `frontend/docs/report/fe_chapter.tex`.
+- Added `fe_preview.tex` and `fe_preview.pdf` as standalone previews derived from
+  `fe_chapter.tex`, retaining the HCMUT-report LaTeX structure and placeholders.
+- Added `fe_refs.bib` with source-backed citations for React state management, Playwright
+  testing practices, WCAG 2.2, WAI-ARIA authoring guidance, and use case specification guidance.
+- Documented frontend use cases, functional and non-functional requirements, wide-display
+  UI architecture, API integration, E2E evidence, limitations, and future work.
+
+### Report figures and E2E run evidence
+
+- Replaced the dashboard, event-history, and architecture placeholders in `fe_chapter.tex`
+  with real wide-desktop (1440 px) screenshots and a TikZ architecture diagram, and added
+  the event-detail and data-validation screenshots under `docs/report/figures/`.
+- Replaced the use-case TikZ block with image `ngoc-use-case-diagram.png`.
+- Recorded the latest Playwright run (13 passed on Chrome 159.0.8154.59, Playwright 1.66.0, with
+  fixture data on the legacy frontend) with a per-test result table.
+- Stopped tracking `e2e/test-results/.last-run.json` and added `e2e/test-results/` to
+  `.gitignore`.

@@ -1606,12 +1606,12 @@ code {
 .camera-frame-note { margin-top: 8px; color: #75818d; font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
 .camera-kpis { display: flex; flex-direction: column; gap: 12px; margin: 17px 0; }
 .camera-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.camera-kpi-row .event-badge { font: inherit; }
 .camera-kpi-row-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .camera-kpi-row-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .camera-kpi-row dt { color: #75818d; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.4; margin-bottom: 5px; }
 .camera-kpi-row dd { margin: 0; color: #273443; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .camera-kpi-row-five > div:not(:last-child) dd { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.camera-kpi-row-five .event-badge { font: inherit; }
 .camera-kpi-note { display: block; margin-top: 4px; color: #75818d; font-family: inherit; font-size: 14px; line-height: 1.4; }
 .camera-kpi-zones { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .camera-kpi-zone { padding: 3px 5px; border-radius: 4px; background: #eef4f3; color: #45645c; font-family: inherit; font-size: 14px; line-height: 1.4; }
