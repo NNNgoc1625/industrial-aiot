@@ -26,13 +26,12 @@ cv-api (YOLOv8 + ByteTrack + tank analyzers) --> output/ (events, images, clips)
           ^
           | Internal HTTP
           |
-Browser --> frontend-v2 (Next.js)  --> FastAPI backend --> PostgreSQL
-            localhost:3001              localhost:8000      accounts, sessions, tanks,
-            frontend (React, Nginx)     + background worker readings, alerts
-            localhost:3000 (legacy)
+Browser --> frontend (Next.js)     --> FastAPI backend --> PostgreSQL
+            localhost:3000              localhost:8000      accounts, sessions, tanks,
+                                        + background worker readings, alerts
 ```
 
-Both frontends forward `/api` requests to the backend. The backend authenticates users, forwards monitoring read requests to the CV API and stores its own data in PostgreSQL. A background worker in the backend:
+The `frontend` Compose service builds the Next.js dashboard in `industrial-aiot-framework/frontend-v2`. The legacy React dashboard in `industrial-aiot-framework/frontend` is kept in the repository but no longer started by Compose; run it with Vite if needed (see below). Both frontends forward `/api` requests to the backend. The backend authenticates users, forwards monitoring read requests to the CV API and stores its own data in PostgreSQL. A background worker in the backend:
 
 - copies new CV events into the alert inbox every 3 seconds, merging repeats of a problem into its open alert;
 - stores the analyzer readings (foam, overflow, colour) every 3 seconds for the trend charts, keeping 7 days;
@@ -44,7 +43,7 @@ PostgreSQL and the CV API do not expose ports to the host in the current Compose
 
 ```text
 aiot/
-├── compose.yaml                     # Five Docker Compose services
+├── compose.yaml                     # Four Docker Compose services
 ├── .env.example                     # Environment configuration template
 ├── aiot-stream-cv/                  # Video pipeline, AI, tank analyzers, events and HTTP API
 │   ├── aiot/
@@ -56,8 +55,8 @@ aiot/
 │   └── output/                      # Generated data, excluded from Git
 └── industrial-aiot-framework/
     ├── backend/                     # FastAPI, SQLAlchemy, Alembic, JWT, background worker
-    ├── frontend-v2/                 # Next.js dashboard (current)
-    └── frontend/                    # React + Vite dashboard (legacy)
+    ├── frontend-v2/                 # Next.js dashboard (current, Compose service `frontend`)
+    └── frontend/                    # React + Vite dashboard (legacy, not in Compose)
 ```
 
 ## Run with Docker
@@ -97,7 +96,7 @@ Run the following commands from the project root containing `compose.yaml`.
    docker compose ps
    ```
 
-4. Open the dashboard at **http://localhost:3001** and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`. The legacy dashboard is still served at http://localhost:3000. Backend API documentation is available at **http://localhost:8000/docs**.
+4. Open the dashboard at **http://localhost:3000** and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`. Backend API documentation is available at **http://localhost:8000/docs**.
 
 The backend runs migrations automatically and creates the initial administrator only when the users table is empty. Changing `ADMIN_PASSWORD` in `.env` later does not change an existing account's password. Likewise, changing PostgreSQL initialization variables does not reset the database password in an existing volume.
 
@@ -106,7 +105,7 @@ When to rebuild:
 | Change | Command |
 |---|---|
 | Backend code | `docker compose up -d --build backend` |
-| frontend-v2 code | `docker compose up -d --build frontend-v2` |
+| Dashboard code (`frontend-v2/`) | `docker compose up -d --build frontend` |
 | `.env` values | `docker compose up -d` (no build needed) |
 | CV configuration file | `docker compose restart cv-api` |
 
@@ -147,7 +146,7 @@ Preserve the entire `output/` directory and the database volume when backing up 
 
 ```bash
 # View recent logs
-docker compose logs --tail=100 backend cv-api frontend-v2
+docker compose logs --tail=100 backend cv-api frontend
 
 # Check backend health and readiness
 curl http://localhost:8000/healthz
@@ -171,7 +170,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3001; stop the `frontend-v2` container first (`docker compose stop frontend-v2`) because it uses the same port. Next.js proxies `/api` to `http://127.0.0.1:8000`. Run `npm run typecheck` and `npm run build` to check the code.
+Open http://localhost:3000; stop the `frontend` container first (`docker compose stop frontend`) because it uses the same port. Next.js proxies `/api` to `http://127.0.0.1:8000`. Run `npm run typecheck` and `npm run build` to check the code.
 
 Legacy frontend (Vite):
 

@@ -7,17 +7,17 @@ Tailwind CSS v4, react-aria-components and lucide-react.
 
 ## Run
 
-With Docker, from the project root (the service is in `compose.yaml`):
+With Docker, from the project root (the `frontend` service in `compose.yaml`):
 
 ```bash
-docker compose up -d --build frontend-v2   # http://localhost:3001
+docker compose up -d --build frontend   # http://localhost:3000
 ```
 
-For development, start the backend with Compose, stop the `frontend-v2` container (same port), then:
+For development, start the backend with Compose, stop the `frontend` container (same port), then:
 
 ```bash
 npm ci
-npm run dev        # http://localhost:3001, hot reload
+npm run dev        # http://localhost:3000, hot reload
 npm run typecheck  # tsc --noEmit
 npm run build      # production build (standalone output)
 ```

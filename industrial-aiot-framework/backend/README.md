@@ -17,7 +17,7 @@ The workspace `.env` must provide `POSTGRES_PASSWORD`, `JWT_SECRET_KEY` (at leas
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10–128 characters). `.env.example` documents the variables.
 For a new checkout, copy the example, fill those values, then start Compose. Do not commit `.env`.
 
-- Web: http://localhost:3001 (frontend-v2), http://localhost:3000 (legacy frontend)
+- Web: http://localhost:3000 (Next.js dashboard, `frontend-v2`); the legacy frontend runs only with Vite on http://localhost:5173
 - Backend/OpenAPI: http://localhost:8000/docs
 - Health/readiness: `/healthz`, `/readyz`
 - PostgreSQL is reachable only inside Compose, with a persistent named volume.
