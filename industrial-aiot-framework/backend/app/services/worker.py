@@ -59,6 +59,10 @@ class Worker:
         except Exception as exc:  # keep the loop alive whatever one round does
             self.status["last_error"] = f"{name}: {exc.__class__.__name__}: {exc}"[:300]
             log.warning("Worker %s failed: %s", name, exc)
+        else:
+            # Only this job succeeding clears its own error: another job working says nothing about this one.
+            if (self.status["last_error"] or "").startswith(f"{name}: "):
+                self.status["last_error"] = None
 
     async def sync_events(self) -> None:
         if self.cursor is None:

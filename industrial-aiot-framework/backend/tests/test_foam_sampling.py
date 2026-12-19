@@ -62,3 +62,33 @@ async def test_worker_reads_observations_on_every_tick(monkeypatch):
         await worker.run()
     assert sleeps == [TICK_S] * 4
     assert (calls.count("readings"), calls.count("events"), calls.count("cleanup")) == (4, 4, 1)
+
+
+def test_a_gap_in_foam_readings_restarts_the_hold_time():
+    watch = FoamWatch()
+    at = lambda t: START + timedelta(seconds=t)  # noqa: E731
+    assert not watch.update("tank", 68, 60, 30, at(0))
+    assert not watch.update("tank", None, 60, 30, at(20))  # foam reading lost for a while
+    fired = [watch.update("tank", 68, 60, 30, at(t)) for t in range(60, 120, TICK_S)]  # back after 60 s
+    assert fired.count(True) == 1
+    assert fired.index(True) * TICK_S == 30  # a full hold from when the readings came back, not from t=0
+
+
+@pytest.mark.anyio
+async def test_last_error_clears_only_when_the_same_job_succeeds():
+    worker = Worker(client=None)
+    state = {"events": False, "readings": True}
+
+    def job(name):
+        async def run():
+            if not state[name]:
+                raise RuntimeError("cv-api down")
+        return run
+
+    await worker._guard("events", job("events"))
+    assert worker.status["last_error"].startswith("events: ")
+    await worker._guard("readings", job("readings"))
+    assert worker.status["last_error"].startswith("events: ")  # another job's success does not clear it
+    state["events"] = True
+    await worker._guard("events", job("events"))
+    assert worker.status["last_error"] is None

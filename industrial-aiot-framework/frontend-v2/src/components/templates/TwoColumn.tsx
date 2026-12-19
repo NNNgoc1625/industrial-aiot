@@ -12,7 +12,7 @@ export function TwoColumn({ main, side, sideWidth = "360px", stickySide, classNa
   return (
     <div className={cn("grid items-start gap-6", cols, className)}>
       <div className="min-w-0 space-y-6">{main}</div>
-      <div className={cn("space-y-4", stickySide && "xl:sticky xl:top-20")}>{side}</div>
+      <div className={cn("min-w-0 space-y-4", stickySide && "xl:sticky xl:top-20")}>{side}</div>
     </div>
   );
 }

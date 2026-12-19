@@ -36,8 +36,8 @@ export function useLogout() {
   return useMutation({
     mutationFn: authApi.logout,
     onSettled: () => {
-      client.clear();
       client.setQueryData(["me"], null);
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
     },
   });
 }

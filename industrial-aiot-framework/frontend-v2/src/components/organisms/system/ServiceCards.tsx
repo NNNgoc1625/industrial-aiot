@@ -13,7 +13,7 @@ export function ServiceCards() {
   const failed = error ? false : undefined;
   const worker = data?.worker;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <ServiceCard
         name="Backend API"
         icon={Server}
