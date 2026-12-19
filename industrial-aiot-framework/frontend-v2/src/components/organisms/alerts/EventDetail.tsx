@@ -27,7 +27,9 @@ interface EventDetailProps {
 export function EventDetail({ eventId, knownType, aside }: EventDetailProps) {
   const alert = useAlert(eventId);
   const cv = useCvEvent(knownType === "foam_high" ? null : eventId);
-  const base = alert.data ?? cv.data;
+  // A repeated event has no alert of its own: the backend answers with the open alert it was merged into.
+  const merged = !!alert.data && alert.data.event_id !== eventId;
+  const base = merged ? cv.data ?? alert.data : alert.data ?? cv.data;
   const tankName = useTankName();
 
   if (!base) {
@@ -48,6 +50,12 @@ export function EventDetail({ eventId, knownType, aside }: EventDetailProps) {
             {tankName(base.source_id, eventTankId(base.result))} · {formatDateTime(base.occurred_at)} · <span className="font-mono break-all">{base.event_id}</span>
           </div>
           <p className="mt-1 text-sm text-slate-600">{eventSummary(base.event_type, base.result)}</p>
+          {alert.data && alert.data.repeat_count > 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              {merged && `Đã gộp vào cảnh báo lúc ${formatDateTime(alert.data.occurred_at)} · `}
+              Lặp lại {alert.data.repeat_count} lần · gần nhất {formatDateTime(alert.data.last_occurred_at)}
+            </p>
+          )}
         </div>
         {aside ?? (
           <Link href={`/tanks/${encodeURIComponent(base.source_id)}`} className="text-xs font-medium whitespace-nowrap text-brand-700">Xem bể →</Link>

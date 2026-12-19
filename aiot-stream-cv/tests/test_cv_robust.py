@@ -56,25 +56,52 @@ def test_hung_camera_is_not_healthy_after_the_clock_goes_back(monkeypatch):
 
 
 def test_video_keeps_its_pace_after_the_clock_goes_back(tmp_path, monkeypatch):
+    """Every frame leaves at its own time, 50 ms apart at 20 fps. The clocks are simulated: no real waiting."""
     path = tmp_path / "v.avi"
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 20, (100, 100))
-    for _ in range(10):
-        writer.write(image())
-    writer.release()
+    path.write_bytes(b"")
     source = StreamSource("camera", str(path), buffer_size=20)
-    calls = []
+    mono, left, sent = [500.0], [10], []
 
-    def clock():
-        calls.append(1)
-        return REAL_TIME() - (3600 if len(calls) > 3 else 0)
-    monkeypatch.setattr(time, "time", clock)
-    source.start()
-    try:
-        assert wait_for(lambda: source.state == State.ENDED, 5) and source.frames_received == 10
-        times = [source.read(0).measured_at for _ in range(10)]
-        assert times[-1] - times[0] >= 0.4            # 10 frames at 20 fps take 0.45 s
-    finally:
-        source.stop()
+    class Capture:
+        def get(self, prop):
+            return {cv2.CAP_PROP_FPS: 20, cv2.CAP_PROP_FRAME_COUNT: 10}.get(prop, 0)
+
+        def read(self):
+            mono[0] += 0.01 + 0.004 * (left[0] % 3)       # decoding takes time, and not always the same
+            left[0] -= 1
+            return (True, image()) if left[0] >= 0 else (False, None)
+
+    class Stop:
+        def is_set(self):
+            return False
+
+        def wait(self, seconds):
+            mono[0] += seconds
+
+    push = source._push
+    source._push = lambda frame, t: (sent.append(mono[0]), push(frame, t))
+    source._stop = Stop()
+    with monkeypatch.context() as m:
+        m.setattr(time, "monotonic", lambda: mono[0])
+        m.setattr(time, "time", lambda: 1e9 - (3600 if len(sent) > 3 else 0))
+        assert source._pump(Capture()) == (True, True)
+    assert len(sent) == 10
+    assert sent[1:] == pytest.approx([500.0 + 0.05 * k for k in range(1, 10)])
+
+
+def test_frame_rates_are_not_inflated_by_bursts(tmp_path, monkeypatch):
+    """24 frames per second that arrive, and are finished, in pairs: 5 ms apart, then a longer pause."""
+    p = pipeline(tmp_path, [])
+    mono = [500.0]
+    with monkeypatch.context() as m:
+        m.setattr(time, "monotonic", lambda: mono[0])
+        for k in range(400):
+            mono[0] += 0.005 if k % 2 else 2 / 24 - 0.005
+            p.source._push(image(), mono[0])
+            p._frame_done(None, p.source._buf[-1])
+        health = p.health()
+    assert health["processing_fps"] == pytest.approx(24, abs=1.5)
+    assert health["fps"] == pytest.approx(24, abs=1.5)
 
 
 def test_never_connected_camera_is_reported_after_the_clock_goes_back(tmp_path, monkeypatch):

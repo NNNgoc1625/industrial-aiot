@@ -29,7 +29,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3001","http://127.0.0.1:3001","http://localhost:5173","http://127.0.0.1:5173","http://localhost:8000","http://127.0.0.1:8000"]}'
+      ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173","http://localhost:8000","http://127.0.0.1:8000"]}'
       CV_API_URL: http://cv-api:8080
     ports:
       - "127.0.0.1:8000:8000"
@@ -66,24 +66,15 @@ services:
       start_period: 60s
       retries: 5
 
+  # The Next.js dashboard. The legacy React app in industrial-aiot-framework/frontend is no longer started here.
   frontend:
-    build:
-      context: ./industrial-aiot-framework/frontend
-    restart: unless-stopped
-    ports:
-      - "3000:80"
-    depends_on:
-      backend:
-        condition: service_healthy
-
-  frontend-v2:
     build:
       context: ./industrial-aiot-framework/frontend-v2
       args:
         BACKEND_URL: http://backend:8000
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "3000:3000"
     depends_on:
       backend:
         condition: service_healthy

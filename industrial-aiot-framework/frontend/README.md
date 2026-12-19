@@ -11,11 +11,13 @@ using `.env.example`, then start the services:
 docker compose up -d --build
 ```
 
-Open http://localhost:3000 and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the workspace `.env`.
+This legacy dashboard is no longer a Compose service: the `frontend` service on http://localhost:3000 is
+the Next.js dashboard in `../frontend-v2`. Run this one with Vite as below (http://localhost:5173) and sign
+in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from the workspace `.env`.
 The admin can create accounts from **Accounts**. Operators can view monitoring/history and use local
 data validation; account management is admin-only. Public signup is not enabled.
 
-For frontend development, leave backend, PostgreSQL and CV running, then in this folder:
+Leave backend, PostgreSQL and CV running, then in this folder:
 
 ```bash
 npm ci

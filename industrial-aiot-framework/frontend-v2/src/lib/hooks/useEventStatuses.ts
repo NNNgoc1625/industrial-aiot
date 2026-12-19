@@ -6,5 +6,5 @@ import { useAlerts } from "./useAlerts";
 export function useEventStatuses(events: CvEvent[]): Record<string, AlertStatus> {
   const ids = events.map((e) => e.event_id).join(",");
   const { data } = useAlerts({ status: "all", event_ids: ids, limit: 200 }, ids.length > 0);
-  return Object.fromEntries((data?.items ?? []).map((a) => [a.event_id, a.status]));
+  return Object.fromEntries((data?.items ?? []).flatMap((a) => [a.event_id, ...a.repeat_event_ids].map((id) => [id, a.status])));
 }

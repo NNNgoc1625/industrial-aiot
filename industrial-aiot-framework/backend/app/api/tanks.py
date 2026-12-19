@@ -13,8 +13,9 @@ from ..security import Identity, admin_editor, authenticated
 
 router = APIRouter(prefix="/api/tanks", tags=["Tanks"])
 
-# range -> (span in seconds, bucket in seconds): about 360 points or fewer per chart.
-RANGES = {"1h": (3600, 10), "6h": (21600, 60), "24h": (86400, 300)}
+# range -> (span in seconds, bucket in seconds): at most 720 points per chart. The 1h bucket stays below
+# the 10 s loop of the demo clips, otherwise every point is the average of one whole loop and the line is flat.
+RANGES = {"1h": (3600, 5), "6h": (21600, 60), "24h": (86400, 300)}
 ORIGIN = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 
