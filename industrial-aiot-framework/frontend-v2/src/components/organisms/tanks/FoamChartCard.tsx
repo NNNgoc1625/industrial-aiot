@@ -23,14 +23,14 @@ export function FoamChartCard({ sourceId, threshold, unavailable }: { sourceId: 
     <Card>
       <CardHeader
         title="Độ phủ bọt theo thời gian"
-        subtitle={data ? `Trung bình mỗi ${data.bucket_s} giây · backend lưu mỗi 10 giây` : "Backend lưu mỗi 10 giây"}
+        subtitle={data ? `Trung bình mỗi ${data.bucket_s} giây · backend lưu mỗi 3 giây` : "Backend lưu mỗi 3 giây"}
         actions={<Segmented ariaLabel="Khoảng thời gian" options={RANGES} value={range} onChange={setRange} />}
       />
       <div className="px-3 pb-4">
         {unavailable ? (
           <p className="px-2 py-6 text-sm text-slate-500">Hệ thống chưa lưu xu hướng bọt riêng từng bể. Xem mức bọt hiện tại ở phần số liệu của từng bể.</p>
         ) : isLoading ? <Skeleton className="mx-2 h-60" /> : (
-          <FoamChart points={data?.series[sourceId] ?? []} threshold={threshold} spanS={spanS} bucketS={data?.bucket_s ?? 10} />
+          <FoamChart points={data?.series[sourceId] ?? []} threshold={threshold} spanS={spanS} bucketS={data?.bucket_s ?? 5} />
         )}
       </div>
     </Card>

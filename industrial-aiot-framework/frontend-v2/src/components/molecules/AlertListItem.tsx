@@ -30,7 +30,8 @@ export function AlertListItem({ alert, tankName, now, selected, onSelect }: Aler
             {tankName} · {eventSummary(alert.event_type, alert.result)}
           </span>
           <span className="mt-0.5 block text-[11px] text-slate-400">
-            {formatAgo(alert.occurred_at, now)}
+            {formatAgo(alert.last_occurred_at, now)}
+            {alert.repeat_count > 0 && ` · lặp lại ${alert.repeat_count} lần`}
             {alert.assignee && ` · ${alert.assignee.display_name}`}
           </span>
         </span>

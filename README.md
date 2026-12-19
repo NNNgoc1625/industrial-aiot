@@ -34,8 +34,8 @@ Browser --> frontend-v2 (Next.js)  --> FastAPI backend --> PostgreSQL
 
 Both frontends forward `/api` requests to the backend. The backend authenticates users, forwards monitoring read requests to the CV API and stores its own data in PostgreSQL. A background worker in the backend:
 
-- copies new CV events into the alert inbox every 5 seconds;
-- stores the analyzer readings (foam, overflow, colour) every 10 seconds for the trend charts, keeping 7 days;
+- copies new CV events into the alert inbox every 3 seconds, merging repeats of a problem into its open alert;
+- stores the analyzer readings (foam, overflow, colour) every 3 seconds for the trend charts, keeping 7 days;
 - raises `foam_high` alerts from those readings, with a snapshot taken when the threshold was crossed.
 
 PostgreSQL and the CV API do not expose ports to the host in the current Compose configuration. The backend is published on `127.0.0.1:8000` only.

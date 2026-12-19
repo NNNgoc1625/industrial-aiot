@@ -6,10 +6,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from ..database import Session
-from ..models import ALERT_STATUSES, Alert, AlertAction
+from ..models import ALERT_STATUSES, Alert, AlertAction, AlertRepeat
 from ..security import Identity, authenticated, editor
 
 router = APIRouter(prefix="/api/alerts", tags=["Alerts"])
@@ -28,6 +28,9 @@ class AlertRead(BaseModel):
     source_id: str
     event_type: str
     occurred_at: datetime
+    last_occurred_at: datetime
+    repeat_count: int
+    repeat_event_ids: list[str] = []  # only the requested `event_ids` that were merged into this alert
     result: dict
     evidence_path: str | None
     evidence_clip: str | None
@@ -113,8 +116,10 @@ async def list_alerts(
         scope.append(Alert.source_id == source_id)
     if event_type:
         scope.append(Alert.event_type == event_type)
-    if event_ids:
-        scope.append(Alert.event_id.in_([value for value in event_ids.split(",") if value][:200]))
+    wanted = [value for value in (event_ids or "").split(",") if value][:200]
+    if wanted:
+        merged = select(AlertRepeat.alert_id).where(AlertRepeat.event_id.in_(wanted))
+        scope.append(or_(Alert.event_id.in_(wanted), Alert.event_id.in_(merged)))
     by_status = {"open": Alert.status.in_(("new", "ack")), "all": None}.get(status, Alert.status == status)
     filters = scope + ([by_status] if by_status is not None else [])
     async with Session() as db:
@@ -124,13 +129,21 @@ async def list_alerts(
             await db.execute(
                 select(Alert, Alert.image.is_not(None))
                 .where(*filters)
-                .order_by(Alert.occurred_at.desc())
+                .order_by(Alert.last_occurred_at.desc())
                 .limit(limit)
                 .offset(offset)
             )
         ).all()
+        repeats: dict[str, list[str]] = {}
+        if wanted:
+            found = select(AlertRepeat.alert_id, AlertRepeat.event_id).where(AlertRepeat.event_id.in_(wanted))
+            for alert_id, event_id in (await db.execute(found)).all():
+                repeats.setdefault(alert_id, []).append(event_id)
+    items = [_read(alert, has_image) for alert, has_image in rows]
+    for item in items:
+        item.repeat_event_ids = repeats.get(item.event_id, [])
     return AlertPage(
-        items=[_read(alert, has_image) for alert, has_image in rows],
+        items=items,
         total=total or 0,
         counts={name: counts.get(name, 0) for name in ALERT_STATUSES},
     )
@@ -138,8 +151,10 @@ async def list_alerts(
 
 @router.get("/{event_id}", response_model=AlertDetail)
 async def get_alert(event_id: str, identity: Identity = Depends(authenticated)):
+    """Alert of a CV event; for an event merged into another alert, that alert."""
     async with Session() as db:
-        return await _detail(db, event_id)
+        merged_into = await db.scalar(select(AlertRepeat.alert_id).where(AlertRepeat.event_id == event_id))
+        return await _detail(db, merged_into or event_id)
 
 
 @router.get("/{event_id}/image")

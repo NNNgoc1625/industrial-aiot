@@ -16,7 +16,10 @@ from .foam_watch import FoamWatch
 from .tanks import ensure_tanks
 
 log = logging.getLogger(__name__)
-TICK_S = 5
+# Sample well below the 10 s loop of the demo clips (and any short cycle of a real tank): a 10 s period always hit
+# the same moment of the loop, so foam that peaks for 4 s looked like foam that stays high.
+TICK_S = 3
+CLEANUP_TICKS = 3600 // TICK_S
 PAGE = 200
 MAX_PAGES = 10
 OVERLAP = timedelta(seconds=60)
@@ -42,9 +45,8 @@ class Worker:
         tick = 0
         while True:
             await self._guard("events", self.sync_events)
-            if tick % 2 == 0:
-                await self._guard("readings", self.sync_readings)
-            if tick % 720 == 0:
+            await self._guard("readings", self.sync_readings)
+            if tick % CLEANUP_TICKS == 0:
                 await self._guard("cleanup", self.cleanup)
             tick += 1
             await asyncio.sleep(TICK_S)
@@ -61,7 +63,9 @@ class Worker:
     async def sync_events(self) -> None:
         if self.cursor is None:
             async with Session() as db:
-                latest = await db.scalar(select(func.max(Alert.occurred_at)).where(Alert.event_type != "foam_high"))
+                latest = await db.scalar(
+                    select(func.max(Alert.last_occurred_at)).where(Alert.event_type != "foam_high")
+                )
             # First start: only the last hour, so an old event log does not flood the alert inbox.
             self.cursor = latest - OVERLAP if latest else _now() - timedelta(hours=1)
         events = []

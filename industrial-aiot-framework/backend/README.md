@@ -73,14 +73,17 @@ A worker task starts with the application (FastAPI lifespan) and calls the CV se
 
 | Every | Job |
 |---|---|
-| 5 s | Read new events from `/events/history` and store the alert-worthy ones in `alerts` |
-| 10 s | Read `/health` and `/observations`; create missing `tanks` rows; store one `tank_readings` row per new analyzer result; check foam thresholds |
+| 3 s | Read new events from `/events/history` and store the alert-worthy ones in `alerts` |
+| 3 s | Read `/health` and `/observations`; create missing `tanks` rows; store one `tank_readings` row per new analyzer result; check foam thresholds |
 | 1 h | Delete readings older than 7 days |
 
 Rules:
 
 - Event types that become alerts: `overflow`, `foreign_object`, `water_colour_change` (only when the tank's
   `colour_alerts` is on), `source_offline` and `zone_intrusion`. Each alert keeps the CV `event_id` as its key.
+- While an alert is open (`new` or `ack`), later events of the same camera, type, tank, zone (and, for
+  `water_colour_change`, new colour) are merged into it: `repeat_count` and `last_occurred_at` are updated and the
+  event id is kept in `alert_repeats`. The next event after it is resolved or marked as false opens a new alert.
 - On first start the worker only imports the last hour of events, so an old event log does not flood the inbox.
 - `source_recovered` resolves the open `source_offline` alert of the same camera.
 - `foam_high` is created by the backend when the foam coverage stays at or above the tank's
@@ -98,7 +101,7 @@ Rules:
 | PATCH | `/api/alerts/{event_id}` | Authenticated + CSRF; `{ status, note? }` |
 | POST | `/api/alerts/{event_id}/notes` | Authenticated + CSRF; `{ note }` |
 | GET | `/api/tanks` | Authenticated |
-| GET | `/api/tanks/series?range=1h\|6h\|24h&source_id=` | Authenticated; average foam per 10 s / 1 min / 5 min |
+| GET | `/api/tanks/series?range=1h\|6h\|24h&source_id=` | Authenticated; average foam per 5 s / 1 min / 5 min |
 | PUT | `/api/tanks/{source_id}` | Admin + CSRF; name, area, foam threshold and hold time, `colour_alerts` |
 | GET | `/api/system/status` | Authenticated; backend, database, CV service and worker state |
 
@@ -106,10 +109,11 @@ Alert statuses are `new`, `ack` (in progress), `resolved` and `false_alarm`. The
 accepts `open` (new + ack) and `all`; the response includes counts per status. Moving an alert to `ack`
 assigns it to the current user; moving it back to `new` reopens it and clears the assignee. Every change
 and note is stored in `alert_actions`. `event_ids` (comma-separated) returns the status of a page of CV
-events, which the history table uses.
+events, which the history table uses; merged events are listed in `repeat_event_ids` of their alert.
 
 Tables added by migration `0002_monitoring`: `tanks`, `tank_readings`, `alerts`, `alert_actions`,
-plus `auth_sessions.user_agent`.
+plus `auth_sessions.user_agent`. Migration `0003_alert_repeats` adds `alert_repeats`, `alerts.repeat_count`
+and `alerts.last_occurred_at`.
 
 ## CV gateway
 
@@ -124,3 +128,13 @@ operator access to administration returns 403; duplicate email returns 409.
 For local Python development, install `requirements.txt`, configure the environment and provide a
 reachable PostgreSQL instance, then run `alembic upgrade head` and `uvicorn app.main:app --reload`.
 The standard Compose setup deliberately does not publish PostgreSQL on the host.
+
+## Tests
+
+The tests need a PostgreSQL server and use their own database, `aiot_test` (never `POSTGRES_DB`):
+
+```bash
+docker run -d --name aiot-test-db -p 127.0.0.1:55432:5432 -e POSTGRES_USER=aiot -e POSTGRES_PASSWORD=test -e POSTGRES_DB=aiot_test postgres:17-alpine
+pip install -r requirements-dev.txt
+TEST_POSTGRES_PORT=55432 python -m pytest
+```

@@ -154,6 +154,11 @@ export interface Alert {
   source_id: string;
   event_type: string;
   occurred_at: string;
+  /** Later events of the same problem are merged into the alert while it is open. */
+  last_occurred_at: string;
+  repeat_count: number;
+  /** The requested `event_ids` that were merged into this alert. */
+  repeat_event_ids: string[];
   result: Record<string, unknown>;
   evidence_path: string | null;
   evidence_clip: string | null;

@@ -48,3 +48,6 @@ logs/
 
 # Local HTML design mockups for frontend-v2
 /industrial-aiot-framework/frontend-v2/designs/
+
+# Reports
+reports/
